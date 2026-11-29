@@ -3,13 +3,22 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { Transaction, TransactionType } from '@/types'
+import { useNutritionStore } from './useNutritionStore'
+
+export type SplitPart = Pick<Transaction, 'categoryId' | 'amount' | 'description'>
 
 interface TransactionStore {
   transactions: Transaction[]
   addTransaction: (t: Omit<Transaction, 'id' | 'createdAt'>) => string
+  addGeneratedTransactions: (transactions: Transaction[]) => void
   updateTransaction: (id: string, t: Partial<Omit<Transaction, 'id' | 'createdAt'>>) => void
   deleteTransaction: (id: string) => void
   deleteTransactions: (ids: string[]) => void
+  /**
+   * Replaces a transaction with one new row per part (same type, date, note, tags).
+   * Linked Food Entries move to the first row. Returns the new ids in order.
+   */
+  splitTransaction: (id: string, parts: SplitPart[]) => string[]
   recategorizeTransactions: (ids: string[], categoryId: string) => void
   bulkAddTag: (ids: string[], tag: string) => void
   bulkRemoveTag: (ids: string[], tag: string) => void
@@ -19,6 +28,11 @@ interface TransactionStore {
   replaceTransactions: (transactions: Transaction[]) => void
 }
 
+/**
+ * Transactions on this device. Every change made here reaches the server and
+ * other devices through the sync engine (`src/lib/sync/appKinds.ts`), so the
+ * actions only change local state.
+ */
 export const useTransactionStore = create<TransactionStore>()(
   persist(
     (set, get) => ({
@@ -29,14 +43,10 @@ export const useTransactionStore = create<TransactionStore>()(
         set((s) => ({
           transactions: [newTx, ...s.transactions],
         }))
-        if (typeof window !== 'undefined') {
-          fetch('/api/transactions', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(newTx),
-          }).catch(() => {})
-        }
         return id
+      },
+      addGeneratedTransactions: (transactions) => {
+        set((s) => ({ transactions: [...transactions, ...s.transactions] }))
       },
       updateTransaction: (id, t) => {
         set((s) => ({
@@ -44,31 +54,36 @@ export const useTransactionStore = create<TransactionStore>()(
             tx.id === id ? { ...tx, ...t } : tx
           ),
         }))
-        if (typeof window !== 'undefined') {
-          fetch(`/api/transactions/${id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(t),
-          }).catch(() => {})
-        }
       },
       deleteTransaction: (id) => {
         set((s) => ({
           transactions: s.transactions.filter((tx) => tx.id !== id),
         }))
-        if (typeof window !== 'undefined') {
-          fetch(`/api/transactions/${id}`, { method: 'DELETE' }).catch(() => {})
-        }
+        useNutritionStore.getState().unlinkFoodExpenses([id])
       },
       deleteTransactions: (ids) => {
         set((s) => ({
           transactions: s.transactions.filter((tx) => !ids.includes(tx.id)),
         }))
-        if (typeof window !== 'undefined') {
-          ids.forEach((id) => {
-            fetch(`/api/transactions/${id}`, { method: 'DELETE' }).catch(() => {})
+        useNutritionStore.getState().unlinkFoodExpenses(ids)
+      },
+      splitTransaction: (id, parts) => {
+        const original = get().transactions.find((tx) => tx.id === id)
+        if (!original || parts.length === 0) return []
+        const ids = parts.map((p) =>
+          get().addTransaction({
+            categoryId: p.categoryId,
+            type: original.type,
+            amount: p.amount,
+            description: p.description || original.description,
+            note: original.note,
+            tags: original.tags,
+            date: original.date,
           })
-        }
+        )
+        useNutritionStore.getState().relinkFoodExpense(id, ids[0])
+        get().deleteTransaction(id)
+        return ids
       },
       recategorizeTransactions: (ids, categoryId) =>
         set((s) => ({

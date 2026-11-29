@@ -22,6 +22,12 @@ import { useCategoryStore } from '@/store/useCategoryStore'
 import { Transaction, TransactionType } from '@/types'
 import { CategoryIcon } from '@/components/shared/CategoryIcon'
 import { TagInput } from '@/components/shared/TagInput'
+import { FoodEntriesSection } from '@/components/nutrition/FoodEntriesSection'
+import { FoodPhotoButton } from '@/components/nutrition/FoodPhotoButton'
+import { useNutritionStore } from '@/store/useNutritionStore'
+import { isFoodCategory } from '@/lib/foodCategory'
+import { FoodDraft, foodDraftsFromInputs, foodInputsFromDrafts } from '@/lib/nutrition'
+import { saveNewTransaction, saveTransactionEdit } from '@/lib/saveTransaction'
 
 const schema = z.object({
   type: z.enum(['INCOME', 'EXPENSE', 'TRANSFER']),
@@ -41,9 +47,11 @@ interface TransactionFormProps {
 }
 
 export function TransactionForm({ open, onOpenChange, editingTransaction }: TransactionFormProps) {
-  const { addTransaction, updateTransaction, getAllTags } = useTransactionStore()
+  const { getAllTags } = useTransactionStore()
   const { categories } = useCategoryStore()
   const [tags, setTags] = useState<string[]>([])
+  const [foodDrafts, setFoodDrafts] = useState<FoodDraft[]>([])
+  const foodHistory = useNutritionStore((s) => s.food)
   const allTags = getAllTags()
 
   const {
@@ -68,6 +76,9 @@ export function TransactionForm({ open, onOpenChange, editingTransaction }: Tran
   const selectedCategoryId = watch('categoryId')
 
   const filteredCategories = categories.filter((c) => c.type === selectedType)
+  // Food Entries are typed only when creating a Food Expense.
+  const showFoodEntries =
+    !editingTransaction && isFoodCategory(categories.find((c) => c.id === selectedCategoryId))
 
   useEffect(() => {
     if (editingTransaction) {
@@ -83,6 +94,7 @@ export function TransactionForm({ open, onOpenChange, editingTransaction }: Tran
     } else {
       reset({ type: 'EXPENSE', date: new Date(), description: '', note: '', categoryId: '', amount: 0 })
       setTags([])
+      setFoodDrafts([])
     }
   }, [editingTransaction, reset, open])
 
@@ -108,35 +120,20 @@ export function TransactionForm({ open, onOpenChange, editingTransaction }: Tran
         date: `${data.date.getFullYear()}-${String(data.date.getMonth() + 1).padStart(2, '0')}-${String(data.date.getDate()).padStart(2, '0')}`,
       }
 
+      // Saved on this device first; the sync engine uploads it (with its Food Entries) when online.
+      // A save that cannot succeed throws before anything is created.
       if (editingTransaction) {
-        const res = await fetch(`/api/transactions/${editingTransaction.id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        })
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}))
-          throw new Error(err.error || 'Failed to update transaction')
-        }
-        updateTransaction(editingTransaction.id, payload)
+        saveTransactionEdit(editingTransaction.id, payload)
         toast.success('แก้ไขรายการสำเร็จ')
       } else {
-        const res = await fetch('/api/transactions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        })
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}))
-          throw new Error(err.error || 'Failed to create transaction')
+        const foodInputs = showFoodEntries ? foodInputsFromDrafts(foodDrafts, payload.date) : []
+        saveNewTransaction(payload, foodInputs)
+        if (foodInputs.length > 0) {
+          const kcal = foodInputs.reduce((sum, f) => sum + f.kcal, 0)
+          toast.success(`เพิ่มรายการสำเร็จ พร้อมอาหาร ${foodInputs.length} รายการ ${kcal.toLocaleString('th-TH')} kcal`)
+        } else {
+          toast.success('เพิ่มรายการสำเร็จ')
         }
-        const json = await res.json()
-        const createdId = json.transaction?.id || crypto.randomUUID()
-        useTransactionStore.getState().replaceTransactions([
-          { ...payload, id: createdId, createdAt: new Date().toISOString() },
-          ...useTransactionStore.getState().transactions,
-        ])
-        toast.success('เพิ่มรายการสำเร็จ')
       }
       onOpenChange(false)
     } catch (err: any) {
@@ -256,6 +253,22 @@ export function TransactionForm({ open, onOpenChange, editingTransaction }: Tran
               </PopoverContent>
             </Popover>
           </div>
+
+          {showFoodEntries && (
+            <FoodEntriesSection
+              value={foodDrafts}
+              onChange={setFoodDrafts}
+              history={foodHistory}
+              actions={
+                <FoodPhotoButton
+                  size="sm"
+                  date={format(selectedDate ?? new Date(), 'yyyy-MM-dd')}
+                  saveLabel={(count) => `เพิ่ม ${count} รายการในรายจ่ายนี้`}
+                  onSave={(entries) => setFoodDrafts((current) => [...current, ...foodDraftsFromInputs(entries)])}
+                />
+              }
+            />
+          )}
 
           {/* Note */}
           <div>

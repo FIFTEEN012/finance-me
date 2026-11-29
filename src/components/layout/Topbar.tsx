@@ -3,6 +3,7 @@
 import { Search } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { UserMenu } from '@/components/layout/UserMenu'
+import { SyncStatusIndicator } from '@/components/layout/SyncStatusIndicator'
 import { useSearchStore } from '@/store/useSearchStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -14,6 +15,10 @@ const pageTitles: Record<string, string> = {
   '/reports': 'รายงาน',
   '/categories': 'หมวดหมู่',
   '/goals': 'เป้าหมายการออม',
+  '/recurring': 'รายการประจำ',
+  '/supplies': 'ของใช้',
+  '/nutrition': 'แคลอรี่ น้ำ & ออกกำลัง',
+  '/workouts': 'ท่าออกกำลังกาย',
   '/bill-split': 'แบ่งบิล & ยืม-คืน',
   '/settings': 'ตั้งค่า',
   '/investments': 'พอร์ตลงทุน',
@@ -77,6 +82,7 @@ export function Topbar() {
             </kbd>
           </span>
         </button>
+        <SyncStatusIndicator />
         <UserMenu />
       </div>
     </header>

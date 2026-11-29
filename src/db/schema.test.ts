@@ -11,6 +11,7 @@ import {
   financeTransactions,
   mealLogs,
   runningLogs,
+  userRecords,
   workoutLogs,
 } from "./schema";
 
@@ -91,6 +92,14 @@ describe("local PostgreSQL schema contract", () => {
     },
   );
 
+  it("stores the Food Category flag as a nullable is_food column so old rows stay unset", () => {
+    const isFood = getTableConfig(financeCategories).columns.find((c) => c.name === "is_food");
+
+    expect(isFood?.getSQLType()).toBe("boolean");
+    expect(isFood?.notNull).toBe(false);
+    expect(isFood?.hasDefault).toBe(false);
+  });
+
   it("enforces owner-scoped ingestion idempotency", () => {
     const config = getTableConfig(agentIngestionEvents);
     const unique = config.uniqueConstraints.find(
@@ -136,5 +145,14 @@ describe("local PostgreSQL schema contract", () => {
       expect(constraintSql).toContain(">= 0");
       expect(constraintSql).not.toMatch(/(^|[^>])> 0/);
     });
+  });
+
+  it("keys user_records by (owner_id, kind, id) with edit, delete and receive times", () => {
+    const config = getTableConfig(userRecords);
+
+    expect(config.primaryKeys[0].columns.map((c) => c.name)).toEqual(["owner_id", "kind", "id"]);
+    expect(config.columns.map((c) => c.name)).toEqual(
+      expect.arrayContaining(["data", "edited_at", "deleted_at", "updated_at"]),
+    );
   });
 });
