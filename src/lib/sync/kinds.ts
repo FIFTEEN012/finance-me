@@ -81,6 +81,11 @@ export function arrayKind<S, F extends keyof S>(opts: {
  *   the store's defaults.
  * - `fields` lists the store fields the record is made of: a change to any of
  *   them is an edit.
+ * - `untouched(state)`, when given, is true while the store still holds its
+ *   defaults. The first sync does not upload such a record: it would be stored
+ *   at the oldest edit time, and the server keeps the stored record on a tie,
+ *   so it would beat a device's real pre-sync record uploaded later. A later
+ *   edit back to the defaults is still sent (it carries a real edit time).
  */
 export function singletonKind<S>(opts: {
   kind: RecordKind
@@ -89,14 +94,16 @@ export function singletonKind<S>(opts: {
   fields: (keyof S)[]
   read: (state: S) => RecordData | null
   write: (data: RecordData | null) => Partial<S>
+  untouched?: (state: S) => boolean
 }): SyncKindAdapter {
-  const { kind, id, store, fields, read, write } = opts
+  const { kind, id, store, fields, read, write, untouched } = opts
 
   return {
     kind,
     snapshot() {
-      const data = read(store.getState())
-      return data === null ? [] : [{ id, data }]
+      const state = store.getState()
+      const data = read(state)
+      return data === null || untouched?.(state) ? [] : [{ id, data }]
     },
     apply(records) {
       const mine = records.filter((r) => r.id === id)

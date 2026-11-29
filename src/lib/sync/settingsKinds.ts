@@ -6,11 +6,13 @@ import type { RecordData, SyncKindAdapter } from './engine'
 import { singletonKind } from './kinds'
 
 /**
- * A one-per-user record made of some fields of a store. The record is always
+ * A one-per-user record made of some fields of a store. An edit is always
  * sent, defaults included: putting a setting back to its default, or ending
- * a Workout Plan, is an edit other devices must see. A new device's defaults
- * still never overwrite a saved record, since pre-sync data uploads as the
- * oldest possible edit. A deleted record or missing field = the store's default.
+ * a Workout Plan, is an edit other devices must see. A device whose store
+ * still holds only its defaults uploads nothing at its first sync, so a
+ * fresh browser can never claim the record before a device holding the
+ * user's real pre-sync data does. A deleted record or missing field = the
+ * store's default.
  */
 function fieldsKind<S>(kind: RecordKind, store: StoreApi<S>, fields: (keyof S & string)[]): SyncKindAdapter {
   return singletonKind({
@@ -19,6 +21,10 @@ function fieldsKind<S>(kind: RecordKind, store: StoreApi<S>, fields: (keyof S & 
     store,
     fields,
     read: (state) => Object.fromEntries(fields.map((f) => [f, state[f]])) as RecordData,
+    untouched: (state) => {
+      const initial = store.getInitialState()
+      return fields.every((f) => JSON.stringify(state[f]) === JSON.stringify(initial[f]))
+    },
     write: (data) => {
       const initial = store.getInitialState()
       return Object.fromEntries(fields.map((f) => [f, data && f in data ? data[f] : initial[f]])) as Partial<S>
