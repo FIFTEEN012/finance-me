@@ -36,6 +36,7 @@ import { useWorkoutPlanStore } from "@/store/useWorkoutPlanStore";
 import { useDashboardStore } from "@/store/useDashboardStore";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
+import { useNutritionStore } from "@/store/useNutritionStore";
 import { generateDueAfterEachSync } from "@/lib/sync/recurringAfterSync";
 
 const ALICE = "user-alice";
@@ -55,6 +56,7 @@ const STORES = [
   useDashboardStore,
   useOnboardingStore,
   useTransactionStore,
+  useNutritionStore,
 ];
 
 const internet = {
@@ -183,6 +185,68 @@ describe.skipIf(!integrationDbUrl())("Recurring rules, bill splits, settings and
     pool.use(a);
     await a.engine.sync();
     expect(useSettingsStore.getState()).toMatchObject({ paydayDate: 28, reportCoverImage: null });
+  });
+
+  it("keeps the settings, Workout Plan and health profile a device had before sync, even when a fresh device signed in first", async () => {
+    const plan = {
+      activity: "strength",
+      moves: [{ moveId: "squat", sets: 3, count: 10, restSeconds: 60 }],
+    };
+    const realSettings = {
+      paydayDate: 28,
+      accentColor: "emerald",
+      reportCoverImage: "data:image/png;base64,AAAA",
+    };
+    const realPlan = { plan, startedAt: "2026-11-20T08:00:00.000Z", done: [[true, false, false]] };
+    const realProfile = {
+      profile: { sex: "female", age: 30, heightCm: 165, weightKg: 60, activity: "light", goal: "maintain", updatedAt: "2026-11-01T00:00:00.000Z" },
+      calorieGoal: 1900,
+      waterGoal: 2300,
+    };
+
+    // A: a fresh browser, store defaults only. It signs in first.
+    const a = pool.create(ALICE);
+    pool.use(a);
+    await a.engine.sync();
+
+    // B: the user's browser from before the upgrade, with real data saved locally.
+    const b = pool.create(ALICE);
+    const at = (store: unknown) => STORES.indexOf(store as never);
+    b.saved[at(useSettingsStore)] = { ...useSettingsStore.getInitialState(), ...realSettings };
+    b.saved[at(useWorkoutPlanStore)] = { ...useWorkoutPlanStore.getInitialState(), active: realPlan };
+    b.saved[at(useNutritionStore)] = { ...useNutritionStore.getInitialState(), ...realProfile };
+    pool.use(b);
+    await b.engine.sync();
+
+    expect(useSettingsStore.getState()).toMatchObject(realSettings);
+    expect(useWorkoutPlanStore.getState().active).toEqual(realPlan);
+    expect(useNutritionStore.getState()).toMatchObject(realProfile);
+
+    pool.use(a);
+    await a.engine.sync();
+    expect(useSettingsStore.getState()).toMatchObject(realSettings);
+    expect(useWorkoutPlanStore.getState().active).toEqual(realPlan);
+    expect(useNutritionStore.getState()).toMatchObject(realProfile);
+  });
+
+  it("syncs settings put back to their defaults on purpose", async () => {
+    const a = pool.create(ALICE);
+    const b = pool.create(ALICE);
+
+    pool.use(a);
+    a.tick(1_000);
+    useSettingsStore.getState().setPaydayDate(28);
+    await a.engine.sync();
+    pool.use(b);
+    await b.engine.sync();
+    expect(useSettingsStore.getState().paydayDate).toBe(28);
+
+    b.tick(2_000);
+    useSettingsStore.getState().setPaydayDate(useSettingsStore.getInitialState().paydayDate);
+    await b.engine.sync();
+    pool.use(a);
+    await a.engine.sync();
+    expect(useSettingsStore.getState()).toMatchObject({ paydayDate: useSettingsStore.getInitialState().paydayDate });
   });
 
   it("lets a Workout Plan started on one device be ticked on another; when ticks collide the latest wins", async () => {
