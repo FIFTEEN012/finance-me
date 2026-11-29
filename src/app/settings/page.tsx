@@ -73,6 +73,7 @@ export default function SettingsPage() {
   const { theme, setTheme } = useTheme()
   const user = useAuthStore((state) => state.user)
   const { data: session } = authClient.useSession()
+  const signedIn = Boolean(session?.user?.id || user?.id)
 
   const transactions = useTransactionStore((s) => s.transactions)
   const budgets = useBudgetStore((s) => s.budgets)
@@ -332,10 +333,17 @@ export default function SettingsPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-semibold border border-emerald-200 dark:border-emerald-500/20">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>เข้าสู่ระบบแล้ว</span>
-                  </div>
+                  {signedIn ? (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-semibold border border-emerald-200 dark:border-emerald-500/20">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                      <span>เข้าสู่ระบบแล้ว</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 dark:bg-white/[0.06] text-gray-600 dark:text-white/50 text-xs font-semibold border border-gray-200 dark:border-white/[0.08]">
+                      <span className="w-2 h-2 rounded-full bg-gray-400" />
+                      <span>ยังไม่ได้เข้าสู่ระบบ</span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
@@ -723,7 +731,7 @@ export default function SettingsPage() {
                       พื้นที่อันตราย (Danger Zone)
                     </h3>
                     <p className="text-xs text-red-600/70 dark:text-red-400/60 mt-0.5">
-                      {session?.user?.id || user?.id
+                      {signedIn
                         ? 'ลบข้อมูลทั้งหมดของบัญชีนี้อย่างถาวรในทุกเครื่อง'
                         : 'ลบข้อมูลทั้งหมดในเครื่องนี้อย่างถาวร'}{' '}
                       หมวดหมู่กลับเป็นค่าเริ่มต้น ส่วนการจัดวางแดชบอร์ดของเครื่องนี้ยังอยู่
@@ -821,7 +829,7 @@ export default function SettingsPage() {
           <div className="space-y-4">
             <p className="text-sm text-gray-600 dark:text-white/60">
               การกระทำนี้จะ <span className="font-semibold text-red-600">ลบถาวร</span>{' '}
-              {session?.user?.id || user?.id
+              {signedIn
                 ? 'ข้อมูลทั้งหมดของบัญชีนี้ในทุกเครื่อง'
                 : 'ข้อมูลทั้งหมดในเครื่องนี้'}{' '}
               (หมวดหมู่กลับเป็นค่าเริ่มต้น) และไม่สามารถกู้คืนได้
