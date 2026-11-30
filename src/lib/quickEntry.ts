@@ -146,9 +146,13 @@ function arcPoints(count: number, rx: number, ry: number): { dx: number; dy: num
   let j = 0
   for (let k = 0; k < count; k++) {
     const at = count > 1 ? (total * k) / (count - 1) : total / 2
-    while (j < SAMPLES && length[j + 1] < at) j++
-    const [dx, dy] = path[Math.min(j + 1, SAMPLES)]
-    out.push({ dx, dy })
+    while (j < SAMPLES - 1 && length[j + 1] < at) j++
+    const span = length[j + 1] - length[j]
+    const f = span > 0 ? Math.min(1, Math.max(0, (at - length[j]) / span)) : 0
+    out.push({
+      dx: path[j][0] + (path[j + 1][0] - path[j][0]) * f,
+      dy: path[j][1] + (path[j + 1][1] - path[j][1]) * f,
+    })
   }
   return out
 }
