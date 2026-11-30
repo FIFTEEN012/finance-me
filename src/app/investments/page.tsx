@@ -57,9 +57,7 @@ export default function InvestmentsPage() {
 
     for (const order of orders) {
       if (order.currency && order.currency !== 'THB') {
-        const tx = transactions.find(
-          (t) => t.id === order.transactionId || t.linkedInvestmentOrderId === order.id
-        )
+        const tx = transactions.find((t) => t.id === order.transactionId)
         if (tx) {
           const rawForeignCost = order.units * order.pricePerUnit
           const expectedThb = convertToThb(rawForeignCost, order.currency)

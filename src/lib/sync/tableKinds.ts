@@ -124,7 +124,6 @@ const goal: TableKind = {
       icon: nonEmpty(d.icon) ?? 'Target',
       color: nonEmpty(d.color) ?? '#10b981',
       milestonesCelebrated: Array.isArray(d.milestonesCelebrated) ? d.milestonesCelebrated : null,
-      linkedPortfolio: typeof d.linkedPortfolio === 'boolean' ? d.linkedPortfolio : null,
       createdAt: time(d.createdAt) ?? new Date(),
     }
   },
@@ -140,7 +139,6 @@ const goal: TableKind = {
       color: r.color,
       createdAt: iso(r.createdAt),
       milestonesCelebrated: r.milestonesCelebrated,
-      linkedPortfolio: r.linkedPortfolio,
     }),
   emptyRow: { name: '', targetAmount: '0', targetDate: '', icon: '', color: '' },
 }
@@ -211,7 +209,6 @@ const transaction: TableKind = {
       note: text(d.note),
       tags: Array.isArray(d.tags) ? d.tags.filter((t): t is string => typeof t === 'string') : null,
       transferKind: text(d.transferKind),
-      linkedInvestmentOrderId: text(d.linkedInvestmentOrderId),
       createdAt: time(d.createdAt) ?? new Date(),
     }
   },
@@ -224,7 +221,6 @@ const transaction: TableKind = {
       description: r.description,
       note: r.note,
       tags: r.tags,
-      linkedInvestmentOrderId: r.linkedInvestmentOrderId,
       transferKind: r.transferKind,
       date: r.date ?? bangkokDay(r.occurredAt),
       createdAt: iso(r.createdAt),

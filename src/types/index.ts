@@ -21,7 +21,6 @@ export interface Transaction {
   description: string
   note?: string
   tags?: string[]
-  linkedInvestmentOrderId?: string
   transferKind?: TransferKind
   date: string
   createdAt: string
@@ -63,7 +62,6 @@ export interface Goal {
   createdAt: string
   milestonesCelebrated?: number[]  // percentages already celebrated e.g. [25, 50]
   /** If true, savedAmount auto-syncs from investment portfolio value (THB) */
-  linkedPortfolio?: boolean
 }
 
 export interface NetWorthSnapshot {
