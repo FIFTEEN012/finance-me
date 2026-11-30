@@ -1,50 +1,12 @@
 import type { StoreApi } from 'zustand'
-import type {
-  DividendRecord,
-  InvestmentHolding,
-  InvestmentOrder,
-  MonthlyExpenseLog,
-  PortfolioSnapshot,
-} from '@/types'
+import type { MonthlyExpenseLog } from '@/types'
 import { arrayKind } from './kinds'
 import type { RecordKind } from './contract'
 import type { RecordData, SyncKindAdapter } from './engine'
 
-type PortfolioState = {
-  holdings: InvestmentHolding[]
-  orders: InvestmentOrder[]
-  dividends: DividendRecord[]
-  portfolioSnapshots: PortfolioSnapshot[]
-}
-
 type MonthlyExpenseState = {
   logs: MonthlyExpenseLog[]
   trackedCategoryIds: string[]
-}
-
-/**
- * The portfolio's record kinds, bound to a store shaped like `useInvestmentStore`.
- * A Portfolio Snapshot has no id; there is one per day, so its date is its id.
- * Linked orders keep their `transactionId`/`feeTransactionId` as data, so the
- * link to the transaction survives the trip.
- */
-export function investmentKinds(store: StoreApi<PortfolioState>): SyncKindAdapter[] {
-  return [
-    arrayKind({ kind: 'investment-holding', store, field: 'holdings' }),
-    arrayKind({ kind: 'investment-order', store, field: 'orders' }),
-    arrayKind({ kind: 'dividend', store, field: 'dividends' }),
-    keyedListKind<PortfolioState, PortfolioSnapshot>({
-      kind: 'portfolio-snapshot',
-      store,
-      read: (s) => s.portfolioSnapshots,
-      write: (portfolioSnapshots) => ({
-        portfolioSnapshots: [...portfolioSnapshots].sort((a, b) => a.date.localeCompare(b.date)),
-      }),
-      idOf: (snapshot) => snapshot.date,
-      toData: (snapshot) => snapshot as unknown as RecordData,
-      fromData: (data) => data as unknown as PortfolioSnapshot,
-    }),
-  ]
 }
 
 /**

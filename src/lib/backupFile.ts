@@ -97,7 +97,6 @@ export function countItems(stores: Record<string, unknown>) {
     transactions:   len('finance-transactions'),
     budgets:        len('finance-budgets'),
     goals:          len('finance-goals'),
-    investments:    len('finance-investments'),
     debts:          len('finance-debts'),
     recurrings:     len('finance-recurring-rules'),
     supplies:       len('finance-supplies'),

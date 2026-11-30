@@ -5,7 +5,6 @@ import { useTransactionStore } from '@/store/useTransactionStore'
 import { useBudgetStore } from '@/store/useBudgetStore'
 import { useCategoryStore } from '@/store/useCategoryStore'
 import { useGoalStore } from '@/store/useGoalStore'
-import { useInvestmentStore } from '@/store/useInvestmentStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { useMonthlyExpenseStore } from '@/store/useMonthlyExpenseStore'
 import { useBillSplitStore } from '@/store/useBillSplitStore'
@@ -36,7 +35,6 @@ const PERSISTED_STORES: ResettableStore[] = [
   useBudgetStore,
   useCategoryStore,
   useGoalStore,
-  useInvestmentStore,
   useSettingsStore,
   useMonthlyExpenseStore,
   useBillSplitStore,

@@ -21,7 +21,6 @@ const pageTitles: Record<string, string> = {
   '/workouts': 'ท่าออกกำลังกาย',
   '/bill-split': 'แบ่งบิล & ยืม-คืน',
   '/settings': 'ตั้งค่า',
-  '/investments': 'พอร์ตลงทุน',
   '/import': 'นำเข้าข้อมูล',
 }
 
