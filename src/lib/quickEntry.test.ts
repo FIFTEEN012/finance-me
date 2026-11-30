@@ -121,17 +121,19 @@ describe('the wheel fits the screen', () => {
     { name: 'phone 375×667', width: 375, height: 667, anchorBottom: 70 },
     { name: 'small phone 360×640', width: 360, height: 640, anchorBottom: 70 },
     { name: 'desktop 1280×800', width: 1280, height: 800, anchorBottom: 52 },
+    { name: 'landscape phone 812×375', width: 812, height: 375, anchorBottom: 70 },
+    { name: 'small landscape phone 568×320', width: 568, height: 320, anchorBottom: 70 },
   ]
 
   for (const screen of screens) {
-    it(`keeps all 9 items fully on screen without overlapping on a ${screen.name}`, () => {
-      const layout = wheelLayout({ count: 9, ...screen })
-      const boxes = layout.items.map(({ dx, dy }) => {
-        const cx = screen.width / 2 + dx
-        const cy = screen.height - screen.anchorBottom - dy
-        return { left: cx - layout.itemWidth / 2, right: cx + layout.itemWidth / 2, top: cy - layout.itemHeight / 2, bottom: cy + layout.itemHeight / 2 }
-      })
+    const layout = wheelLayout({ count: 9, ...screen })
+    const boxes = layout.items.map(({ dx, dy }) => {
+      const cx = screen.width / 2 + dx
+      const cy = screen.height - screen.anchorBottom - dy
+      return { left: cx - layout.itemWidth / 2, right: cx + layout.itemWidth / 2, top: cy - layout.itemHeight / 2, bottom: cy + layout.itemHeight / 2 }
+    })
 
+    it(`keeps all 9 items fully on screen without overlapping on a ${screen.name}`, () => {
       expect(boxes).toHaveLength(9)
       for (const b of boxes) {
         expect(b.left).toBeGreaterThanOrEqual(8)
@@ -147,10 +149,24 @@ describe('the wheel fits the screen', () => {
         }
       }
     })
+
+    it(`keeps the type toggle and "พิมพ์เป็นประโยค" on screen, above the arc, on a ${screen.name}`, () => {
+      const controlsTop = screen.height - layout.controls.bottom - layout.controls.height
+      const controlsBottom = screen.height - layout.controls.bottom
+      expect(controlsTop).toBeGreaterThanOrEqual(0)
+      for (const b of boxes) expect(b.top).toBeGreaterThanOrEqual(controlsBottom)
+    })
+
+    it(`fits a 12-character Thai word on one label line on a ${screen.name}`, () => {
+      // Bold Thai (Anuphan) averages under 0.6em per spacing character.
+      expect(layout.itemWidth).toBeGreaterThanOrEqual(12 * 0.6 * layout.label.fontSize)
+    })
   }
 
-  it('gives each item room for a readable label', () => {
-    expect(wheelLayout({ count: 9, width: 375, height: 667, anchorBottom: 70 }).itemWidth).toBeGreaterThanOrEqual(72)
+  it('gives each item room for a readable label on a phone', () => {
+    const layout = wheelLayout({ count: 9, width: 360, height: 640, anchorBottom: 70 })
+    expect(layout.itemWidth).toBeGreaterThanOrEqual(72)
+    expect(layout.label.fontSize).toBeGreaterThanOrEqual(11)
   })
 
   it('fans from left to right, the first item on the left', () => {

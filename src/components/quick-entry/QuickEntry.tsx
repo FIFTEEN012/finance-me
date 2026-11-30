@@ -13,6 +13,8 @@ import { toast } from 'sonner'
 
 import {
   WHEEL_CATEGORY_COUNT,
+  WHEEL_CONTROLS_GAP,
+  WHEEL_LABEL_GAP,
   mostUsedCategories,
   opensQuickEntry,
   pressAmountKey,
@@ -255,10 +257,11 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
       <div inert={stage !== 'wheel'}>
         <div
           className={cn(
-            'absolute left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 transition-opacity duration-200 motion-reduce:transition-none',
+            'absolute left-1/2 flex -translate-x-1/2 items-center transition-opacity duration-200 motion-reduce:transition-none',
+            layout.controls.direction === 'row' ? 'flex-row' : 'flex-col',
             wheelShown ? 'opacity-100' : 'pointer-events-none opacity-0'
           )}
-          style={{ bottom: anchorBottom + layout.arcHeight + 12 }}
+          style={{ bottom: layout.controls.bottom, gap: WHEEL_CONTROLS_GAP }}
         >
           <TypeToggle value={type} onChange={changeType} />
           <button
@@ -286,12 +289,13 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
                   aria-label={isAll ? `หมวดหมู่ทั้งหมด` : slot.name}
                   aria-keyshortcuts={!isAll && i < WHEEL_CATEGORY_COUNT ? String(i + 1) : undefined}
                   className={cn(
-                    'group absolute flex flex-col items-center gap-1 rounded-2xl p-0 outline-none transition-[transform,opacity] duration-300 ease-out focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none',
+                    'group absolute flex flex-col items-center rounded-2xl p-0 outline-none transition-[transform,opacity] duration-300 ease-out focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none',
                     wheelShown ? 'opacity-100' : 'pointer-events-none opacity-0'
                   )}
                   style={{
                     width: layout.itemWidth,
                     height: layout.itemHeight,
+                    gap: WHEEL_LABEL_GAP,
                     left: `calc(50% + ${pos.dx - layout.itemWidth / 2}px)`,
                     bottom: anchorBottom + pos.dy - layout.itemHeight / 2,
                     transform: wheelShown ? 'none' : `translate(${-pos.dx}px, ${pos.dy}px) scale(0.3)`,
@@ -299,18 +303,24 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
                   }}
                 >
                   {isAll ? (
-                    <span aria-hidden className="flex size-11 items-center justify-center rounded-2xl border-2 border-dashed border-white/80 text-white group-hover:bg-white/10">
+                    <span aria-hidden className="flex items-center justify-center rounded-2xl border-2 border-dashed border-white/80 text-white group-hover:bg-white/10" style={{ width: layout.badge, height: layout.badge }}>
                       <LayoutGrid className="size-5" />
                     </span>
                   ) : (
                     <span className="relative transition-transform group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
-                      <CategoryBadge category={slot} />
+                      <CategoryBadge category={slot} size={layout.badge < 44 ? 'sm' : 'md'} />
                       <span aria-hidden className="absolute -right-1.5 -top-1.5 hidden size-4 items-center justify-center rounded-full bg-white text-[9px] font-black text-slate-700 lg:flex">
                         {i + 1}
                       </span>
                     </span>
                   )}
-                  <span aria-hidden className="line-clamp-2 w-full text-center text-[11px] font-black leading-[14px] text-white [overflow-wrap:anywhere] [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">
+                  {/* Thai wraps at word boundaries (the browser's Thai line breaking); widths in wheelLayout fit a 12-character word per line. */}
+                  <span
+                    aria-hidden
+                    lang="th"
+                    className="line-clamp-2 w-full text-center font-black text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]"
+                    style={{ fontSize: layout.label.fontSize, lineHeight: `${layout.label.lineHeight}px` }}
+                  >
                     {label}
                   </span>
                 </button>

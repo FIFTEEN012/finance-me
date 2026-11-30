@@ -107,24 +107,60 @@ export interface WheelScreen {
   anchorBottom: number
 }
 
+/** How an item is drawn: a category badge over a label of up to two lines. */
+export interface WheelItemSize {
+  width: number
+  height: number
+  /** Side of the square badge (px). */
+  badge: number
+  label: { fontSize: number; lineHeight: number }
+}
+
 export interface WheelLayout {
   /** Item centres relative to the + centre: dx to the right, dy upwards (px). */
   items: { dx: number; dy: number }[]
   itemWidth: number
   itemHeight: number
-  /** Height of the arc above the + centre, so controls can sit above it. */
+  badge: number
+  label: WheelItemSize['label']
+  /** Height of the arc above the + centre. */
   arcHeight: number
+  /**
+   * The รายจ่าย | รายรับ toggle and "พิมพ์เป็นประโยค" above the arc: stacked,
+   * or side by side when the screen is too short. `bottom` is from the bottom
+   * of the viewport (px).
+   */
+  controls: { direction: 'column' | 'row'; bottom: number; height: number }
 }
 
-/** Each item: a 44px badge over a label of up to two lines. */
-const ITEM_WIDTH = 72
-const ITEM_HEIGHT = 76
+/**
+ * Item sizes, preferred first. Labels wrap at Thai word boundaries, so each is
+ * wide enough for a 12-character word on one line (bold Thai is under 0.6em a
+ * character): 80 ≥ 12 × 0.6 × 11 and 72 ≥ 12 × 0.6 × 10.
+ */
+const ITEM_SIZES: WheelItemSize[] = [
+  { width: 80, height: 76, badge: 44, label: { fontSize: 11, lineHeight: 14 } },
+  { width: 72, height: 60, badge: 32, label: { fontSize: 10, lineHeight: 12 } },
+]
+/** Space between badge and label (px). */
+export const WHEEL_LABEL_GAP = 4
 /** Room kept between an item and the side of the screen. */
 const EDGE = 12
 const GAP = 4
 const MAX_HALF_WIDTH = 230
-/** Room above the arc for the รายจ่าย | รายรับ toggle and "พิมพ์เป็นประโยค". */
-const TOP_RESERVE = 96
+/**
+ * Height of the controls above the arc: toggle (44) over the 24px-high
+ * "พิมพ์เป็นประโยค" with an 8px gap, or the two side by side.
+ */
+export const WHEEL_CONTROLS_GAP = 8
+const CONTROLS = [
+  { direction: 'column' as const, height: 44 + WHEEL_CONTROLS_GAP + 24 },
+  { direction: 'row' as const, height: 44 },
+]
+/** Space between the arc and the controls, and above the controls. */
+const ARC_TO_CONTROLS = 12
+const TOP_MARGIN = 8
+
 /**
  * The arc is a superellipse (|x/a|^n + |y/b|^n = 1): rounder than a rectangle
  * but squarer than a half circle, so 9 labelled items fit side by side on a
@@ -160,33 +196,92 @@ function arcPoints(count: number, rx: number, ry: number): { dx: number; dy: num
   return out
 }
 
-function overlapFree(items: { dx: number; dy: number }[]): boolean {
+function overlapFree(items: { dx: number; dy: number }[], size: WheelItemSize): boolean {
   for (let i = 0; i < items.length; i++) {
     for (let j = i + 1; j < items.length; j++) {
       if (
-        Math.abs(items[i].dx - items[j].dx) < ITEM_WIDTH + GAP &&
-        Math.abs(items[i].dy - items[j].dy) < ITEM_HEIGHT + GAP
+        Math.abs(items[i].dx - items[j].dx) < size.width + GAP &&
+        Math.abs(items[i].dy - items[j].dy) < size.height + GAP
       ) return false
     }
   }
   return true
 }
 
-/**
- * Where the wheel's items sit around the + button. The arc is as wide as the
- * screen allows (every item stays fully on screen) and only as tall as it must
- * be for no two items to overlap.
- */
-export function wheelLayout({ count, width, height, anchorBottom }: WheelScreen): WheelLayout {
-  const rx = Math.max(ITEM_WIDTH, Math.min(MAX_HALF_WIDTH, width / 2 - EDGE - ITEM_WIDTH / 2))
-  const maxRy = Math.max(rx, height - anchorBottom - ITEM_HEIGHT / 2 - TOP_RESERVE)
-  let ry = Math.round(rx * 0.6)
+/** The lowest overlap-free arc for this item size, no taller than maxRy; null if none. */
+function fitArc(count: number, rx: number, maxRy: number, size: WheelItemSize) {
+  let ry = Math.min(Math.round(rx * 0.6), Math.floor(maxRy))
+  if (ry <= 0) return null
   let items = arcPoints(count, rx, ry)
-  while (!overlapFree(items) && ry < maxRy) {
+  while (!overlapFree(items, size)) {
+    if (ry + 2 > maxRy) return null
     ry += 2
     items = arcPoints(count, rx, ry)
   }
-  return { items, itemWidth: ITEM_WIDTH, itemHeight: ITEM_HEIGHT, arcHeight: ry + ITEM_HEIGHT / 2 }
+  return { items, ry }
+}
+
+/** Half the + button's height, plus a gap: rows start above it. */
+const PLUS_CLEARANCE = 28 + 8
+
+/**
+ * The compact fallback: rows above the +, filled left to right from the top
+ * row, each as full as the width allows and centred. Null if too tall.
+ */
+function fitRows(count: number, width: number, maxTopRowDy: number, size: WheelItemSize) {
+  const perRowMax = Math.max(1, Math.floor((width - 2 * EDGE + GAP) / (size.width + GAP)))
+  const rows = Math.ceil(count / perRowMax)
+  const perRow = Math.ceil(count / rows)
+  const firstDy = PLUS_CLEARANCE + size.height / 2
+  const ry = firstDy + (rows - 1) * (size.height + GAP)
+  if (ry > maxTopRowDy) return null
+  const items: { dx: number; dy: number }[] = []
+  for (let k = 0; k < count; k++) {
+    const row = Math.floor(k / perRow)
+    const inRow = Math.min(perRow, count - row * perRow)
+    const col = k - row * perRow
+    items.push({ dx: (col - (inRow - 1) / 2) * (size.width + GAP), dy: ry - row * (size.height + GAP) })
+  }
+  return { items, ry }
+}
+
+/**
+ * Where the wheel's items sit around the + button. The arc is as wide as the
+ * screen allows (every item stays fully on screen) and only as tall as it must
+ * be for no two items to overlap, with the controls above it still on screen.
+ * On short screens (landscape phones) the controls go side by side, then the
+ * items get smaller, then the items sit in rows above the + instead of an arc.
+ */
+export function wheelLayout({ count, width, height, anchorBottom }: WheelScreen): WheelLayout {
+  const room = height - anchorBottom - TOP_MARGIN - ARC_TO_CONTROLS
+  const build = (size: WheelItemSize, controls: (typeof CONTROLS)[number], items: { dx: number; dy: number }[], ry: number): WheelLayout => {
+    const arcHeight = ry + size.height / 2
+    return {
+      items,
+      itemWidth: size.width,
+      itemHeight: size.height,
+      badge: size.badge,
+      label: size.label,
+      arcHeight,
+      controls: { direction: controls.direction, bottom: anchorBottom + arcHeight + ARC_TO_CONTROLS, height: controls.height },
+    }
+  }
+  const maxRy = (size: WheelItemSize, controls: (typeof CONTROLS)[number]) => room - controls.height - size.height / 2
+  for (const size of ITEM_SIZES) {
+    const rx = Math.max(size.width, Math.min(MAX_HALF_WIDTH, width / 2 - EDGE - size.width / 2))
+    for (const controls of CONTROLS) {
+      const fit = fitArc(count, rx, maxRy(size, controls), size)
+      if (fit) return build(size, controls, fit.items, fit.ry)
+    }
+  }
+  const compact = ITEM_SIZES[ITEM_SIZES.length - 1]
+  const row = CONTROLS[CONTROLS.length - 1]
+  for (const size of ITEM_SIZES) {
+    const fit = fitRows(count, width, maxRy(size, row), size)
+    if (fit) return build(size, row, fit.items, fit.ry)
+  }
+  const rows = fitRows(count, width, Infinity, compact)!
+  return build(compact, row, rows.items, rows.ry)
 }
 
 /** A key press, as the Quick Entry shortcuts see it. */
