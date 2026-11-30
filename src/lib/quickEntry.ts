@@ -14,7 +14,8 @@ const USAGE_WINDOW_DAYS = 30
 
 /**
  * The (at most 8) categories of `type` the wheel shows: ordered by how many of
- * the user's transactions used them in the last 30 days; ties (and categories
+ * the user's transactions dated in the last 30 days up to today (future-dated
+ * ones don't count); ties (and categories
  * never used) keep the category list order.
  */
 export function mostUsedCategories(
@@ -24,9 +25,11 @@ export function mostUsedCategories(
   today: Date,
 ): Category[] {
   const since = format(subDays(today, USAGE_WINDOW_DAYS), 'yyyy-MM-dd')
+  const until = format(today, 'yyyy-MM-dd')
   const counts = new Map<string, number>()
   for (const t of transactions) {
-    if (t.type !== type || t.date.slice(0, 10) < since) continue
+    const day = t.date.slice(0, 10)
+    if (t.type !== type || day < since || day > until) continue
     counts.set(t.categoryId, (counts.get(t.categoryId) ?? 0) + 1)
   }
   return categories

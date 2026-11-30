@@ -39,6 +39,13 @@ describe('the wheel shows the most-used categories', () => {
     expect(mostUsedCategories(categories, transactions, 'EXPENSE', TODAY).map((c) => c.id)).toEqual(['a', 'b'])
   })
 
+  it('does not count future-dated transactions', () => {
+    const categories = [cat('a'), cat('b')]
+    const transactions = [tx('a', '2026-11-30'), tx('b', '2026-12-01'), tx('b', '2026-12-15')]
+
+    expect(mostUsedCategories(categories, transactions, 'EXPENSE', TODAY).map((c) => c.id)).toEqual(['a', 'b'])
+  })
+
   it('shows only categories of the chosen type, ranked by transactions of that type', () => {
     const categories = [cat('food'), cat('salary', 'INCOME'), cat('bonus', 'INCOME')]
     const transactions = [tx('bonus', '2026-11-29', 'INCOME'), tx('food', '2026-11-29')]
