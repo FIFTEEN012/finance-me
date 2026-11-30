@@ -6,11 +6,7 @@ A personal finance app that also tracks everyday health (food, water, exercise) 
 
 **Quick Entry** (บันทึกด่วน):
 Recording an expense or income by picking a category, typing the amount and saving; the date is today unless changed and the description is the category's name unless a note is added.
-_Avoid_: Quick add (ambiguous)
-
-**Sentence Entry** (พิมพ์เป็นประโยค):
-Recording transactions by typing a sentence such as "กาแฟ 85 บาทเมื่อวาน", which an AI turns into rows the user reviews before saving.
-_Avoid_: Quick add (ambiguous), AI add
+_Avoid_: Quick add (ambiguous), Sentence Entry (removed)
 
 ## Food and money
 
@@ -56,6 +52,18 @@ _Avoid_: Activity
 **Workout Plan** (แผนออกกำลังกาย):
 The Moves, sets, reps and rest intended for a session, built for the user or by hand; finishing it logs a Workout Session.
 _Avoid_: Routine, program
+
+**Weekly Plan** (แผนรายสัปดาห์):
+The Workout Plans for the days of the week the user chose to train, one per training day. A user has at most one Weekly Plan at a time; on a training day its Workout Plan is offered for review before starting.
+_Avoid_: Program, schedule
+
+**Coach** (โค้ช):
+The AI that drafts a Weekly Plan from the user's goal, available days, time, equipment, level and recent Workout Sessions. It only chooses Moves from the library and their sets, reps and rest; it never writes how to do a Move.
+_Avoid_: Trainer, assistant
+
+**Effort Rating** (ความหนัก):
+How hard a finished Workout Session felt: easy, right or hard. Optional; the Coach uses it to make the next Weekly Plan harder or easier.
+_Avoid_: RPE, difficulty
 
 ## Supplies
 
