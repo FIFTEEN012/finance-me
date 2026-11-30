@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { CalendarIcon, Check, ChevronDown, Loader2, MessageCircle, Plus, Send, Sparkles, Trash2, X } from 'lucide-react'
+import { CalendarIcon, Check, ChevronDown, Loader2, Plus, Send, Sparkles, Trash2, X } from 'lucide-react'
 import { format } from 'date-fns'
 import { toast } from 'sonner'
 
@@ -121,19 +121,6 @@ export function QuickAddTransaction() {
   const categories = useCategoryStore((state) => state.categories)
   const getAllTags = useTransactionStore((state) => state.getAllTags)
   const allTags = getAllTags()
-
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      const target = event.target as HTMLElement
-      if (open || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable) return
-      if (event.key === 'n' || event.key === 'N') {
-        event.preventDefault()
-        setOpen(true)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, setOpen])
 
   useEffect(() => {
     if (!open) return
@@ -291,15 +278,6 @@ export function QuickAddTransaction() {
 
     return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        title="เพิ่มรายการด่วน (N)"
-        aria-label="เพิ่มรายการด่วน"
-        className="hidden lg:flex fixed bottom-6 right-6 z-50 size-14 items-center justify-center rounded-full border-2 border-[var(--quest-primary)] bg-[var(--quest-primary-container)] text-white shadow-lg transition-transform hover:scale-105 active:scale-95"
-      >
-        <MessageCircle className="size-6" />
-      </button>
-
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent
           showCloseButton={false}

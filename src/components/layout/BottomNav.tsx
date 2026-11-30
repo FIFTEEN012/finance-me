@@ -25,7 +25,7 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { DataManager } from '@/components/shared/DataManager'
 import { ThemeToggle } from '@/components/shared/ThemeToggle'
-import { useQuickAddStore } from '@/store/useQuickAddStore'
+import { useQuickEntryStore } from '@/store/useQuickEntryStore'
 import { cn } from '@/lib/utils'
 
 // 4 Primary navigation slots around the center (+) button
@@ -55,7 +55,7 @@ const SECONDARY = [
 
 export function BottomNav() {
   const pathname = usePathname() ?? ''
-  const { setOpen } = useQuickAddStore()
+  const openQuickEntry = useQuickEntryStore((s) => s.setOpen)
   const [moreOpen, setMoreOpen] = useState(false)
 
   const isSecondaryActive = SECONDARY.some(
@@ -105,7 +105,7 @@ export function BottomNav() {
           {/* Center Slot 3: Elevated Centered Plus Button (+) */}
           <div className="flex items-center justify-center">
             <button
-              onClick={() => setOpen(true)}
+              onClick={() => openQuickEntry(true)}
               aria-label="บันทึกด่วน"
               className="relative -top-4.5 h-13 w-13 rounded-2xl border-2 border-b-4 border-[var(--quest-primary)] bg-[var(--quest-primary-container)] text-white shadow-[0_4px_0_0_var(--quest-primary)] active:translate-y-[2px] active:border-b-2 flex items-center justify-center transition-transform hover:scale-105 select-none"
             >
