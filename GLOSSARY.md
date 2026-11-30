@@ -2,6 +2,16 @@
 
 A personal finance app that also tracks everyday health (food, water, exercise) and household supplies, so money and wellbeing can be read together.
 
+## Recording money
+
+**Quick Entry** (บันทึกด่วน):
+Recording an expense or income by picking a category, typing the amount and saving; the date is today unless changed and the description is the category's name unless a note is added.
+_Avoid_: Quick add (ambiguous)
+
+**Sentence Entry** (พิมพ์เป็นประโยค):
+Recording transactions by typing a sentence such as "กาแฟ 85 บาทเมื่อวาน", which an AI turns into rows the user reviews before saving.
+_Avoid_: Quick add (ambiguous), AI add
+
 ## Food and money
 
 **Food Entry** (รายการอาหาร):
