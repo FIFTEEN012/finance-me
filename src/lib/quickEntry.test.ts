@@ -150,7 +150,9 @@ describe('the wheel fits the screen', () => {
       }
     })
 
-    it(`keeps the type toggle and "พิมพ์เป็นประโยค" on screen, above the arc, on a ${screen.name}`, () => {
+    it(`keeps the type toggle on screen, above the arc, on a ${screen.name}`, () => {
+      // Only the รายจ่าย | รายรับ toggle sits above the arc.
+      expect(layout.controls.height).toBe(44)
       const controlsTop = screen.height - layout.controls.bottom - layout.controls.height
       const controlsBottom = screen.height - layout.controls.bottom
       expect(controlsTop).toBeGreaterThanOrEqual(0)

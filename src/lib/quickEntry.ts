@@ -126,12 +126,8 @@ export interface WheelLayout {
   label: WheelItemSize['label']
   /** Height of the arc above the + centre. */
   arcHeight: number
-  /**
-   * The รายจ่าย | รายรับ toggle and "พิมพ์เป็นประโยค" above the arc: stacked,
-   * or side by side when the screen is too short. `bottom` is from the bottom
-   * of the viewport (px).
-   */
-  controls: { direction: 'column' | 'row'; bottom: number; height: number }
+  /** The รายจ่าย | รายรับ toggle above the arc. `bottom` is from the bottom of the viewport (px). */
+  controls: { bottom: number; height: number }
 }
 
 /**
@@ -149,15 +145,8 @@ export const WHEEL_LABEL_GAP = 4
 const EDGE = 12
 const GAP = 4
 const MAX_HALF_WIDTH = 230
-/**
- * Height of the controls above the arc: toggle (44) over the 24px-high
- * "พิมพ์เป็นประโยค" with an 8px gap, or the two side by side.
- */
-export const WHEEL_CONTROLS_GAP = 8
-const CONTROLS = [
-  { direction: 'column' as const, height: 44 + WHEEL_CONTROLS_GAP + 24 },
-  { direction: 'row' as const, height: 44 },
-]
+/** Height of the type toggle above the arc. */
+const CONTROLS_HEIGHT = 44
 /** Space between the arc and the controls, and above the controls. */
 const ARC_TO_CONTROLS = 12
 const TOP_MARGIN = 8
@@ -250,12 +239,12 @@ function fitRows(count: number, width: number, maxTopRowDy: number, size: WheelI
  * Where the wheel's items sit around the + button. The arc is as wide as the
  * screen allows (every item stays fully on screen) and only as tall as it must
  * be for no two items to overlap, with the controls above it still on screen.
- * On short screens (landscape phones) the controls go side by side, then the
- * items get smaller, then the items sit in rows above the + instead of an arc.
+ * On short screens (landscape phones) the items get smaller, then they sit in
+ * rows above the + instead of an arc.
  */
 export function wheelLayout({ count, width, height, anchorBottom }: WheelScreen): WheelLayout {
   const room = height - anchorBottom - TOP_MARGIN - ARC_TO_CONTROLS
-  const build = (size: WheelItemSize, controls: (typeof CONTROLS)[number], items: { dx: number; dy: number }[], ry: number): WheelLayout => {
+  const build = (size: WheelItemSize, items: { dx: number; dy: number }[], ry: number): WheelLayout => {
     const arcHeight = ry + size.height / 2
     return {
       items,
@@ -264,25 +253,22 @@ export function wheelLayout({ count, width, height, anchorBottom }: WheelScreen)
       badge: size.badge,
       label: size.label,
       arcHeight,
-      controls: { direction: controls.direction, bottom: anchorBottom + arcHeight + ARC_TO_CONTROLS, height: controls.height },
+      controls: { bottom: anchorBottom + arcHeight + ARC_TO_CONTROLS, height: CONTROLS_HEIGHT },
     }
   }
-  const maxRy = (size: WheelItemSize, controls: (typeof CONTROLS)[number]) => room - controls.height - size.height / 2
+  const maxRy = (size: WheelItemSize) => room - CONTROLS_HEIGHT - size.height / 2
   for (const size of ITEM_SIZES) {
     const rx = Math.max(size.width, Math.min(MAX_HALF_WIDTH, width / 2 - EDGE - size.width / 2))
-    for (const controls of CONTROLS) {
-      const fit = fitArc(count, rx, maxRy(size, controls), size)
-      if (fit) return build(size, controls, fit.items, fit.ry)
-    }
+    const fit = fitArc(count, rx, maxRy(size), size)
+    if (fit) return build(size, fit.items, fit.ry)
   }
   const compact = ITEM_SIZES[ITEM_SIZES.length - 1]
-  const row = CONTROLS[CONTROLS.length - 1]
   for (const size of ITEM_SIZES) {
-    const fit = fitRows(count, width, maxRy(size, row), size)
-    if (fit) return build(size, row, fit.items, fit.ry)
+    const fit = fitRows(count, width, maxRy(size), size)
+    if (fit) return build(size, fit.items, fit.ry)
   }
   const rows = fitRows(count, width, Infinity, compact)!
-  return build(compact, row, rows.items, rows.ry)
+  return build(compact, rows.items, rows.ry)
 }
 
 /** A key press, as the Quick Entry shortcuts see it. */
