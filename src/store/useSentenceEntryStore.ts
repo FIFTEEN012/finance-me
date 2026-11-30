@@ -2,7 +2,7 @@
 
 import { create } from 'zustand'
 
-export interface QuickAddPrefill {
+export interface SentenceEntryPrefill {
   type?:        'INCOME' | 'EXPENSE'
   amount?:      number
   description?: string
@@ -10,16 +10,16 @@ export interface QuickAddPrefill {
   categoryId?:  string
 }
 
-interface QuickAddStore {
+interface SentenceEntryStore {
   open:      boolean
   scanOpen:  boolean
-  prefill:   QuickAddPrefill | null
-  setOpen:   (open: boolean, prefill?: QuickAddPrefill) => void
+  prefill:   SentenceEntryPrefill | null
+  setOpen:   (open: boolean, prefill?: SentenceEntryPrefill) => void
   setScanOpen: (open: boolean) => void
   clearPrefill: () => void
 }
 
-export const useQuickAddStore = create<QuickAddStore>()((set) => ({
+export const useSentenceEntryStore = create<SentenceEntryStore>()((set) => ({
   open:      false,
   scanOpen:  false,
   prefill:   null,

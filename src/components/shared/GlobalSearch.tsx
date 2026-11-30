@@ -11,7 +11,7 @@ import { useSearchStore } from '@/store/useSearchStore'
 import { useTransactionStore } from '@/store/useTransactionStore'
 import { useCategoryStore } from '@/store/useCategoryStore'
 import { useGoalStore } from '@/store/useGoalStore'
-import { useQuickAddStore } from '@/store/useQuickAddStore'
+import { useSentenceEntryStore } from '@/store/useSentenceEntryStore'
 import { formatCurrency, formatDateShort } from '@/lib/utils'
 import { cn } from '@/lib/utils'
 
@@ -62,7 +62,7 @@ function match(text: string, q: string) {
 
 export function GlobalSearch() {
   const { open, setOpen } = useSearchStore()
-  const { setOpen: setQuickAdd } = useQuickAddStore()
+  const { setOpen: setSentenceEntry } = useSentenceEntryStore()
   const router = useRouter()
 
   const [query,   setQuery]   = useState('')
@@ -105,9 +105,9 @@ export function GlobalSearch() {
       const actions: Result[] = [
         {
           id: 'a-add-tx', type: 'action',
-          title: 'เพิ่มรายการด่วน', subtitle: 'บันทึกรายรับหรือรายจ่ายใหม่',
+          title: 'พิมพ์เป็นประโยค', subtitle: 'บันทึกรายรับหรือรายจ่ายใหม่',
           icon: Plus, iconColor: 'text-violet-600',
-          action: () => { setOpen(false); setQuickAdd(true) },
+          action: () => { setOpen(false); setSentenceEntry(true) },
         },
         {
           id: 'a-go-tx', type: 'action',
@@ -125,9 +125,9 @@ export function GlobalSearch() {
     if (match('เพิ่มรายการ', q) || match('add', q) || match('บันทึก', q)) {
       list.push({
         id: 'a-add-tx', type: 'action',
-        title: 'เพิ่มรายการด่วน', subtitle: 'บันทึกรายรับหรือรายจ่ายใหม่',
+        title: 'พิมพ์เป็นประโยค', subtitle: 'บันทึกรายรับหรือรายจ่ายใหม่',
         icon: Plus, iconColor: 'text-violet-600',
-        action: () => { setOpen(false); setQuickAdd(true) },
+        action: () => { setOpen(false); setSentenceEntry(true) },
       })
     }
 
@@ -183,7 +183,7 @@ export function GlobalSearch() {
       }))
 
     return list
-  }, [query, transactions, goals, categories, setOpen, setQuickAdd])
+  }, [query, transactions, goals, categories, setOpen, setSentenceEntry])
 
   /* Group results */
   const grouped = useMemo(() => {

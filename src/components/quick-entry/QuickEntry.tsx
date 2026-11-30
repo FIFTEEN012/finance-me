@@ -25,7 +25,7 @@ import {
 import { saveQuickEntry } from '@/lib/saveQuickEntry'
 import { cn } from '@/lib/utils'
 import { useCategoryStore } from '@/store/useCategoryStore'
-import { useQuickAddStore } from '@/store/useQuickAddStore'
+import { useSentenceEntryStore } from '@/store/useSentenceEntryStore'
 import { useQuickEntryStore } from '@/store/useQuickEntryStore'
 import { useTransactionStore } from '@/store/useTransactionStore'
 import type { Category } from '@/types'
@@ -103,7 +103,7 @@ export function QuickEntry() {
 function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
   const categories = useCategoryStore((s) => s.categories)
   const transactions = useTransactionStore((s) => s.transactions)
-  const openSentenceEntry = useQuickAddStore((s) => s.setOpen)
+  const openSentenceEntry = useSentenceEntryStore((s) => s.setOpen)
 
   const [stage, setStage] = useState<QuickEntryStage>('wheel')
   const [type, setType] = useState<QuickEntryType>('EXPENSE')

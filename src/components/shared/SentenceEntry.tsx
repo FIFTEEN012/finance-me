@@ -13,7 +13,7 @@ import { Calendar } from '@/components/ui/calendar'
 import { CategoryIcon } from '@/components/shared/CategoryIcon'
 import { TagInput } from '@/components/shared/TagInput'
 import { useTransactionStore } from '@/store/useTransactionStore'
-import { useQuickAddStore } from '@/store/useQuickAddStore'
+import { useSentenceEntryStore } from '@/store/useSentenceEntryStore'
 import { useCategoryStore } from '@/store/useCategoryStore'
 import { bulkTransactionSchema } from '@/lib/bulkTransactionSchema'
 import { assertSavableTransaction, saveNewTransaction } from '@/lib/saveTransaction'
@@ -105,8 +105,8 @@ const typeOptions: { type: TransactionType; label: string }[] = [
   { type: 'TRANSFER', label: 'โอนย้าย' },
 ]
 
-export function QuickAddTransaction() {
-  const { open, setOpen } = useQuickAddStore()
+export function SentenceEntry() {
+  const { open, setOpen } = useSentenceEntryStore()
   const [rows, setRows] = useState<Entry[]>(initialRows)
   const [prompts, setPrompts] = useState<string[]>([])
   const [errors, setErrors] = useState<RowErrors>({})
@@ -287,7 +287,7 @@ export function QuickAddTransaction() {
             <div className="flex items-center gap-2.5">
               <span className="flex size-9 items-center justify-center rounded-xl bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"><Sparkles className="size-4.5" /></span>
               <div>
-                <DialogTitle className="text-sm font-semibold">เพิ่มรายการด่วน</DialogTitle>
+                <DialogTitle className="text-sm font-semibold">พิมพ์เป็นประโยค</DialogTitle>
                 <p className="text-[11px] text-gray-500 dark:text-white/45">พิมพ์ให้ Gemini ช่วยเตรียมรายการ</p>
               </div>
             </div>
