@@ -91,7 +91,6 @@ const goal: Item = {
   color: "#10b981",
   createdAt: "2026-10-01T03:04:05.000Z",
   milestonesCelebrated: [25],
-  linkedPortfolio: true,
 };
 const debt = asItem({
   id: "33333333-3333-4333-8333-333333333333",
@@ -283,28 +282,70 @@ describe.skipIf(!integrationDbUrl())("Table-backed kinds sync across devices", (
       }
     });
 
-    it("syncs savings added to a goal, but not a portfolio refresh that changes nothing", async () => {
+    it("keeps a goal once linked to the portfolio as a plain goal: same savings, and more can be added", async () => {
+      // A device on the old app pushes a portfolio-linked goal.
+      const old = createDevice(network, ALICE, { kind: "goal" });
+      const linked = asItem({ ...goal, savedAmount: 25000, linkedPortfolio: true });
+      old.add(linked);
+      await old.engine.sync();
+
       const app = createAppDevice(network, ALICE, APP_SYNC_KINDS);
       const other = createDevice(network, ALICE, { kind: "goal" });
       try {
-        const goals = useGoalStore.getState();
-        goals.addGoal({ name: "กองทุนฉุกเฉิน", targetAmount: 10000, savedAmount: 0, targetDate: "2027-01-01", icon: "Target", color: "#10b981" });
-        goals.addGoal({ name: "พอร์ต", targetAmount: 100000, savedAmount: 0, targetDate: "2030-01-01", icon: "Target", color: "#10b981", linkedPortfolio: true });
-        const [emergency] = useGoalStore.getState().goals;
-        expect(useGoalStore.getState().addSaving(emergency.id, 3000)).toEqual([25]);
-        useGoalStore.getState().syncPortfolioGoals(30000);
+        app.tick(1_000);
+        await app.engine.sync();
+        const [pulled] = useGoalStore.getState().goals;
+        expect(pulled).toMatchObject({ id: goal.id, savedAmount: 25000 });
+        expect(pulled).not.toHaveProperty("linkedPortfolio");
+
+        expect(useGoalStore.getState().addSaving(goal.id, 5000)).toEqual([50]);
         await app.engine.sync();
         await other.engine.sync();
 
-        expect(other.items()).toEqual(
-          expect.arrayContaining([
-            expect.objectContaining({ id: emergency.id, savedAmount: 3000, milestonesCelebrated: [25] }),
-            expect.objectContaining({ name: "พอร์ต", savedAmount: 30000, linkedPortfolio: true, milestonesCelebrated: [25] }),
-          ]),
-        );
+        const [synced] = other.items();
+        expect(synced).toMatchObject({ id: goal.id, savedAmount: 30000, milestonesCelebrated: [25, 50] });
+        expect(synced).not.toHaveProperty("linkedPortfolio");
+      } finally {
+        app.unregister();
+      }
+    });
 
-        useGoalStore.getState().syncPortfolioGoals(30000);
-        expect(app.engine.getStatus().pending).toBe(0);
+    it("keeps a transaction once linked to an investment order: it syncs, edits and deletes like any other", async () => {
+      const old = createDevice(network, ALICE, { kind: "transaction" });
+      const moved = asItem({
+        id: "88888888-8888-4888-8888-888888888888",
+        categoryId: "cat-transfer-1",
+        type: "TRANSFER",
+        amount: 5000,
+        description: "ซื้อ VOO",
+        transferKind: "investment_buy",
+        linkedInvestmentOrderId: "order-1",
+        date: "2026-11-21",
+        createdAt: "2026-11-21T02:00:00.000Z",
+      });
+      old.add(moved);
+      await old.engine.sync();
+
+      const app = createAppDevice(network, ALICE, APP_SYNC_KINDS);
+      const other = createDevice(network, ALICE, { kind: "transaction" });
+      try {
+        app.tick(1_000);
+        await app.engine.sync();
+        const [pulled] = useTransactionStore.getState().transactions;
+        expect(pulled).toMatchObject({ id: moved.id, categoryId: "cat-transfer-1", amount: 5000 });
+        expect(pulled).not.toHaveProperty("linkedInvestmentOrderId");
+
+        useTransactionStore.getState().updateTransaction(moved.id, { description: "โอนไปพอร์ต" });
+        await app.engine.sync();
+        await other.engine.sync();
+        expect(other.items()).toEqual([expect.objectContaining({ id: moved.id, description: "โอนไปพอร์ต" })]);
+        expect(other.items()[0]).not.toHaveProperty("linkedInvestmentOrderId");
+
+        app.tick(1_000);
+        useTransactionStore.getState().deleteTransaction(moved.id);
+        await app.engine.sync();
+        await other.engine.sync();
+        expect(other.items()).toEqual([]);
       } finally {
         app.unregister();
       }

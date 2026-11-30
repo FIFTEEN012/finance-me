@@ -5,14 +5,13 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
-import { TrendingUp, Sparkles, X } from 'lucide-react'
+import { Sparkles, X } from 'lucide-react'
 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { CategoryIcon } from '@/components/shared/CategoryIcon'
 import { useGoalStore } from '@/store/useGoalStore'
-import { useInvestmentStore } from '@/store/useInvestmentStore'
 import { Goal } from '@/types'
 
 const EMOJI_OPTIONS = ['✈️', '💻', '🏠', '🚗', '🎮', '🎁', '🎓', '🍔', '💰', '🛒', '🏥', '🎯']
@@ -33,7 +32,6 @@ const schema = z.object({
   description: z.string().optional(),
   icon: z.string().min(1),
   color: z.string().min(1),
-  linkedPortfolio: z.boolean().optional(),
 })
 
 type FormValues = z.infer<typeof schema>
@@ -46,12 +44,6 @@ interface GoalFormProps {
 
 export function GoalForm({ open, onOpenChange, editingGoal }: GoalFormProps) {
   const { addGoal, updateGoal } = useGoalStore()
-  const holdings = useInvestmentStore((s) => s.holdings)
-
-  const portfolioValueTHB = holdings.reduce(
-    (s, h) => s + h.units * h.currentPricePerUnit,
-    0
-  )
 
   const {
     register,
@@ -62,12 +54,11 @@ export function GoalForm({ open, onOpenChange, editingGoal }: GoalFormProps) {
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { icon: '✈️', color: '#22c55e', savedAmount: 0, linkedPortfolio: false },
+    defaultValues: { icon: '✈️', color: '#22c55e', savedAmount: 0 },
   })
 
   const selectedIcon = watch('icon')
   const selectedColor = watch('color')
-  const linkedPortfolio = watch('linkedPortfolio')
 
   useEffect(() => {
     if (editingGoal) {
@@ -79,7 +70,6 @@ export function GoalForm({ open, onOpenChange, editingGoal }: GoalFormProps) {
         description: editingGoal.description ?? '',
         icon: editingGoal.icon,
         color: editingGoal.color,
-        linkedPortfolio: editingGoal.linkedPortfolio ?? false,
       })
     } else {
       reset({
@@ -90,21 +80,16 @@ export function GoalForm({ open, onOpenChange, editingGoal }: GoalFormProps) {
         description: '',
         icon: '✈️',
         color: '#22c55e',
-        linkedPortfolio: false,
       })
     }
   }, [editingGoal, open, reset])
 
   const onSubmit = (data: FormValues) => {
-    const payload = data.linkedPortfolio
-      ? { ...data, savedAmount: Math.round(portfolioValueTHB) }
-      : data
-
     if (editingGoal) {
-      updateGoal(editingGoal.id, payload)
+      updateGoal(editingGoal.id, data)
       toast.success('แก้ไขเป้าหมายสำเร็จ')
     } else {
-      addGoal(payload)
+      addGoal(data)
       toast.success('เพิ่มเป้าหมายสำเร็จ')
     }
     onOpenChange(false)
@@ -176,51 +161,6 @@ export function GoalForm({ open, onOpenChange, editingGoal }: GoalFormProps) {
               </div>
             </div>
 
-            {/* Portfolio Link Option */}
-            <button
-              type="button"
-              onClick={() => {
-                const next = !linkedPortfolio
-                setValue('linkedPortfolio', next)
-                if (next) {
-                  setValue('icon', '📈')
-                  setValue('color', '#22c55e')
-                }
-              }}
-              className={`w-full flex items-center justify-between px-5 py-4 rounded-2xl border-2 transition-all text-sm font-bold ${
-                linkedPortfolio
-                  ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
-              }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <TrendingUp className="w-5 h-5" />
-                เชื่อมต่อพอร์ตลงทุน
-              </span>
-              <span
-                className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${
-                  linkedPortfolio
-                    ? 'border-emerald-500 bg-emerald-500'
-                    : 'border-slate-300 dark:border-slate-650'
-                }`}
-              >
-                {linkedPortfolio && <span className="w-2.5 h-2.5 rounded-full bg-white" />}
-              </span>
-            </button>
-
-            {linkedPortfolio && (
-              <div className="px-5 py-3 rounded-2xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-100 dark:border-emerald-500/20 text-xs text-emerald-700 dark:text-emerald-400 space-y-1">
-                <p className="font-bold">📊 ซิงค์ข้อมูลพอร์ตอัตโนมัติ</p>
-                <p className="font-medium mt-0.5">
-                  มูลค่าพอร์ตปัจจุบัน:{' '}
-                  <span className="font-black">
-                    ฿{portfolioValueTHB.toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                  </span>
-                </p>
-                <p className="opacity-75">ความคืบหน้าจะอัปเดตอัตโนมัติทุกครั้งที่เข้าหน้านี้</p>
-              </div>
-            )}
-
             {/* Name */}
             <div className="flex flex-col gap-2">
               <Label className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -228,7 +168,7 @@ export function GoalForm({ open, onOpenChange, editingGoal }: GoalFormProps) {
               </Label>
               <Input
                 {...register('name')}
-                placeholder={linkedPortfolio ? 'เช่น พอร์ตล้านแรก' : 'เช่น เที่ยวญี่ปุ่น, ซื้อ MacBook'}
+                placeholder="เช่น เที่ยวญี่ปุ่น, ซื้อ MacBook"
                 className={`w-full px-4 py-3 rounded-2xl border-2 focus:border-[var(--quest-primary-container)] focus:ring-0 font-bold text-slate-800 dark:text-slate-100 dark:bg-slate-950 dark:border-slate-800 placeholder:text-slate-350 transition-all ${
                   errors.name ? 'border-red-400' : 'border-slate-200'
                 }`}
@@ -239,7 +179,7 @@ export function GoalForm({ open, onOpenChange, editingGoal }: GoalFormProps) {
             {/* Target Amount */}
             <div className="flex flex-col gap-2">
               <Label className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                {linkedPortfolio ? 'มูลค่าพอร์ตเป้าหมาย (฿)' : 'จำนวนเงินที่ต้องการ (฿)'}
+                จำนวนเงินที่ต้องการ (฿)
               </Label>
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-bold">฿</span>
@@ -256,24 +196,22 @@ export function GoalForm({ open, onOpenChange, editingGoal }: GoalFormProps) {
               {errors.targetAmount && <p className="text-xs text-red-500 font-bold">{errors.targetAmount.message}</p>}
             </div>
 
-            {/* Saved Amount (Hidden for linked portfolios) */}
-            {!linkedPortfolio && (
-              <div className="flex flex-col gap-2">
-                <Label className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  ยอดเงินสะสมเริ่มต้น (฿)
-                </Label>
-                <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-bold">฿</span>
-                  <Input
-                    {...register('savedAmount', { valueAsNumber: true })}
-                    type="number"
-                    step="0.01"
-                    className="w-full pl-8 pr-4 py-3 rounded-2xl border-2 focus:border-[var(--quest-primary-container)] focus:ring-0 font-bold text-slate-800 dark:text-slate-100 dark:bg-slate-950 dark:border-slate-800 placeholder:text-slate-350 transition-all border-slate-200"
-                    placeholder="0.00"
-                  />
-                </div>
+            {/* Saved Amount */}
+            <div className="flex flex-col gap-2">
+              <Label className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                ยอดเงินสะสมเริ่มต้น (฿)
+              </Label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-bold">฿</span>
+                <Input
+                  {...register('savedAmount', { valueAsNumber: true })}
+                  type="number"
+                  step="0.01"
+                  className="w-full pl-8 pr-4 py-3 rounded-2xl border-2 focus:border-[var(--quest-primary-container)] focus:ring-0 font-bold text-slate-800 dark:text-slate-100 dark:bg-slate-950 dark:border-slate-800 placeholder:text-slate-350 transition-all border-slate-200"
+                  placeholder="0.00"
+                />
               </div>
-            )}
+            </div>
 
             {/* Target Date */}
             <div className="flex flex-col gap-2">

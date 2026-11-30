@@ -37,15 +37,13 @@ import { todayKey } from '@/lib/recurring'
 import { addDays } from '@/lib/supplies'
 import { MEALS, averageOfLogged, expenseBadgeLabel, foodForExpense, formatMl, kcalByMeal, kcalOn, macrosOn, progress, waterBottle, waterOn } from '@/lib/nutrition'
 import { FillGauge } from '@/components/shared/FillGauge'
-import { FALLBACK_WEIGHT_KG, burnedOn, exerciseWater, minutesOn, recommend, weekMinutes } from '@/lib/fitness'
+import { FALLBACK_WEIGHT_KG, burnedOn, exerciseWater, minutesOn, recommend, weeklyExercise } from '@/lib/fitness'
 import { ExerciseEntry, FoodEntry } from '@/types'
 import { cn } from '@/lib/utils'
 
 const QUICK_WATER = [250, 500]
 /** One tap on the Water Bottle logs this much. */
 const TAP_WATER = 250
-/** Weekly exercise target before a profile exists (WHO minimum). */
-const DEFAULT_WEEKLY_MINUTES = 150
 
 function formatDayLabel(date: string, today: string): string {
   if (date === today) return 'วันนี้'
@@ -106,7 +104,6 @@ export default function NutritionPage() {
   const [profileOpen, setProfileOpen] = useState(false)
 
   const rec = profile ? recommend(profile) : null
-  const weeklyTarget = rec?.weeklyExerciseMinutes ?? DEFAULT_WEEKLY_MINUTES
   const sessionTarget = rec?.minutesPerSession ?? 30
 
   // Exercise raises the day's calorie and water targets.
@@ -123,7 +120,7 @@ export default function NutritionPage() {
   const kcalLeft = calorieTarget - eaten
   const waterLeft = waterTarget - drank
   const bottle = waterBottle(drank, waterTarget)
-  const weekMins = weekMinutes(exercise, date)
+  const { minutes: weekMins, target: weeklyTarget } = weeklyExercise(exercise, profile, date)
 
   const dayFood = useMemo(
     () => food.filter((e) => e.date === date).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),

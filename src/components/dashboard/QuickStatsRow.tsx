@@ -1,10 +1,12 @@
 'use client'
 
-import { TrendingUp, Target, Briefcase, PiggyBank } from 'lucide-react'
+import { TrendingUp, Target, Dumbbell, PiggyBank } from 'lucide-react'
 import { useTransactionStore } from '@/store/useTransactionStore'
 import { useBudgetStore } from '@/store/useBudgetStore'
 import { useGoalStore } from '@/store/useGoalStore'
-import { useInvestmentStore } from '@/store/useInvestmentStore'
+import { useNutritionStore } from '@/store/useNutritionStore'
+import { weeklyExercise } from '@/lib/fitness'
+import { todayKey } from '@/lib/recurring'
 import { cn } from '@/lib/utils'
 
 interface MiniStat {
@@ -21,7 +23,8 @@ export function QuickStatsRow() {
   const { getSumByTypeAndMonth, transactions } = useTransactionStore()
   const { getBudgetsByMonth } = useBudgetStore()
   const { goals } = useGoalStore()
-  const { holdings } = useInvestmentStore()
+  const exercise = useNutritionStore((s) => s.exercise)
+  const profile = useNutritionStore((s) => s.profile)
 
   const now = new Date()
   const month = now.getMonth() + 1
@@ -57,13 +60,8 @@ export function QuickStatsRow() {
   // Active Goals
   const activeGoals = goals.filter((g) => g.savedAmount < g.targetAmount).length
 
-  // Portfolio Return %
-  let portfolioReturn = 0
-  if (holdings.length > 0) {
-    const totalCost  = holdings.reduce((s, h) => s + h.units * h.avgCostPerUnit, 0)
-    const totalValue = holdings.reduce((s, h) => s + h.units * h.currentPricePerUnit, 0)
-    portfolioReturn = totalCost > 0 ? ((totalValue - totalCost) / totalCost) * 100 : 0
-  }
+  // Workout Session minutes this week
+  const week = weeklyExercise(exercise, profile, todayKey(now))
 
   const stats: MiniStat[] = [
     {
@@ -94,13 +92,13 @@ export function QuickStatsRow() {
       trend:      'neutral',
     },
     {
-      label:      'Portfolio Return',
-      value:      holdings.length > 0 ? `${portfolioReturn >= 0 ? '+' : ''}${portfolioReturn.toFixed(1)}%` : '—',
-      sub:        holdings.length > 0 ? `${holdings.length} รายการ` : 'ยังไม่มีพอร์ต',
-      icon:       Briefcase,
-      iconColor:  'text-emerald-400',
-      valueColor: portfolioReturn > 0 ? 'text-emerald-400' : portfolioReturn < 0 ? 'text-red-400' : 'text-white',
-      trend:      portfolioReturn > 0 ? 'up' : portfolioReturn < 0 ? 'down' : 'neutral',
+      label:      'ออกกำลังกายสัปดาห์นี้',
+      value:      `${week.minutes.toLocaleString('th-TH')} นาที`,
+      sub:        week.reached ? `ครบเป้า ${week.target} นาทีแล้ว` : `เป้า ${week.target} นาที`,
+      icon:       Dumbbell,
+      iconColor:  'text-violet-400',
+      valueColor: week.reached ? 'text-emerald-400' : 'text-white',
+      trend:      week.reached ? 'up' : 'neutral',
     },
   ]
 

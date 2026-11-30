@@ -154,7 +154,6 @@ export function InvestmentBuyDialog({
       description,
       note: noteDetails,
       tags: ['investment'],
-      linkedInvestmentOrderId: orderId,
       transferKind: 'investment_buy',
       date,
     })
@@ -167,7 +166,6 @@ export function InvestmentBuyDialog({
             description: `ค่าธรรมเนียม ${description}`,
             note: note.trim() || undefined,
             tags: ['investment-fee'],
-            linkedInvestmentOrderId: orderId,
             date,
           })
         : undefined
@@ -198,9 +196,6 @@ export function InvestmentBuyDialog({
       toast.error('บันทึกคำสั่งซื้อไม่สำเร็จ')
       return
     }
-
-    updateTransaction(transferTransactionId, { linkedInvestmentOrderId: orderId })
-    if (feeTransactionId) updateTransaction(feeTransactionId, { linkedInvestmentOrderId: orderId })
 
     toast.success('บันทึกซื้อการลงทุนเป็นรายการโอนย้ายแล้ว')
     onOpenChange(false)

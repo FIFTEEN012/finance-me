@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Pencil, Trash2, Plus, Minus, CheckCircle2, TrendingUp, AlertTriangle } from 'lucide-react'
+import { Pencil, Trash2, Plus, Minus, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -136,7 +136,7 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
           {goal.name}
         </h3>
         <p className="text-xs font-bold text-slate-400 dark:text-slate-500 mb-4">
-          {goal.linkedPortfolio ? '📊 พอร์ตเป้าหมาย' : 'เป้าหมาย'}: {formatCurrency(goal.targetAmount)}
+          เป้าหมาย: {formatCurrency(goal.targetAmount)}
         </p>
 
         {/* Progress bar with milestone dots */}
@@ -217,20 +217,13 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
             {isCompleted ? 'สำเร็จด่านแล้ว! 🎉' : `${Math.round(pct)}% สำเร็จ`}
           </span>
 
-          {!isCompleted && !goal.linkedPortfolio && (
+          {!isCompleted && (
             <button
               onClick={() => setSavingOpen(true)}
               className="tactile-button bg-slate-800 hover:bg-slate-700 text-white text-xs font-black px-4 py-2.5 rounded-xl shadow-[0_4px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer select-none"
             >
               จัดการด่าน
             </button>
-          )}
-
-          {!isCompleted && goal.linkedPortfolio && (
-            <span className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-100 dark:border-emerald-500/20 shrink-0">
-              <TrendingUp className="w-3 h-3" />
-              ซิงค์อัตโนมัติ
-            </span>
           )}
 
           {isCompleted && (

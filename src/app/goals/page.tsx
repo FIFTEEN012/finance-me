@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
 import { Plus, Target, Trophy, Sparkles, AlertCircle, Edit, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -13,47 +13,13 @@ import { GoalForm } from '@/components/goals/GoalForm'
 import { GoalBehindAlert } from '@/components/goals/GoalBehindAlert'
 import { GoalTimeline } from '@/components/goals/GoalTimeline'
 import { useGoalStore } from '@/store/useGoalStore'
-import { useInvestmentStore } from '@/store/useInvestmentStore'
 import { Goal } from '@/types'
 import { formatCurrency, cn } from '@/lib/utils'
 import { PressCard } from '@/components/ui/PressCard'
 import { CategoryIcon } from '@/components/shared/CategoryIcon'
 
-const MILESTONE_EMOJI: Record<number, string> = { 25: '🎯', 50: '⭐', 75: '🔥', 100: '🎉' }
-
 export default function GoalsPage() {
-  const { goals, deleteGoal, syncPortfolioGoals } = useGoalStore()
-  const holdings = useInvestmentStore((s) => s.holdings)
-
-  /* Sync portfolio-linked goals every time portfolio value changes */
-  const portfolioValueTHB = holdings.reduce(
-    (s, h) => s + h.units * h.currentPricePerUnit,
-    0
-  )
-
-  const syncGoals = useCallback(() => {
-    const hasLinked = goals.some((g) => g.linkedPortfolio)
-    if (!hasLinked) return
-
-    const results = syncPortfolioGoals(portfolioValueTHB)
-    Object.entries(results).forEach(([goalId, milestones]) => {
-      const goal = goals.find((g) => g.id === goalId)
-      if (!goal) return
-      milestones.forEach((m, i) => {
-        setTimeout(() => {
-          toast.success(`${MILESTONE_EMOJI[m]} พอร์ตถึง ${m}% แล้ว!`, {
-            description: `เป้าหมาย "${goal.name}" — ยอดเยี่ยมมาก!`,
-            duration: 5000,
-          })
-        }, (i + 1) * 800)
-      })
-    })
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [portfolioValueTHB, syncPortfolioGoals])
-
-  useEffect(() => {
-    syncGoals()
-  }, [syncGoals])
+  const { goals, deleteGoal } = useGoalStore()
 
   const [formOpen, setFormOpen] = useState(false)
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null)
