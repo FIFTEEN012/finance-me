@@ -10,6 +10,7 @@ import { FoodEntriesSection } from '@/components/nutrition/FoodEntriesSection'
 import { foodInputsFromDrafts, newFoodDraft, type FoodDraft } from '@/lib/nutrition'
 import { useNutritionStore } from '@/store/useNutritionStore'
 import { useQuickEntryStore } from '@/store/useQuickEntryStore'
+import { showQuickEntryToast } from './quickEntryToast'
 
 export function QuickEntryFoodDialog() {
   const target = useQuickEntryStore((s) => s.foodTarget)
@@ -26,22 +27,36 @@ export function QuickEntryFoodDialog() {
   const entries = foodInputsFromDrafts(drafts, '')
 
   function save() {
-    if (!target || entries.length === 0) return
-    target.addFood(entries.map(({ date: _date, ...entry }) => entry))
+    const addFood = target?.saved.addFood
+    if (!target || !addFood || entries.length === 0) return
+    try {
+      addFood(entries.map(({ date: _date, ...entry }) => entry))
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'เพิ่มอาหารไม่สำเร็จ')
+      setTarget(null)
+      return
+    }
     const kcal = entries.reduce((sum, e) => sum + e.kcal, 0)
-    toast.success(`เพิ่มอาหาร ${entries.length} รายการ ${kcal.toLocaleString('th-TH')} kcal แล้ว`)
+    // The toast again, so "เลิกทำ" still covers the expense and this food.
+    showQuickEntryToast(`${target.saved.message} · อาหาร ${entries.length} รายการ ${kcal.toLocaleString('th-TH')} kcal`, target.saved)
+    setTarget(null)
+  }
+
+  /** Closed without adding food: bring back the toast so "เลิกทำ" is not lost. */
+  function skip() {
+    if (target) showQuickEntryToast(target.saved.message, target.saved)
     setTarget(null)
   }
 
   return (
-    <Dialog open={!!target} onOpenChange={(open) => !open && setTarget(null)}>
+    <Dialog open={!!target} onOpenChange={(open) => !open && skip()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>เพิ่มอาหารที่กิน{target ? ` (${target.categoryName})` : ''}</DialogTitle>
         </DialogHeader>
         <FoodEntriesSection value={drafts} onChange={setDrafts} history={history} />
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => setTarget(null)}>ข้าม</Button>
+          <Button type="button" variant="outline" onClick={skip}>ข้าม</Button>
           <Button type="button" disabled={entries.length === 0} onClick={save}>บันทึกอาหาร</Button>
         </div>
       </DialogContent>

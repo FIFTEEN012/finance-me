@@ -6,7 +6,8 @@ import type { QuickEntrySaved } from '@/lib/saveQuickEntry'
 /** A just-saved Food Expense the user chose "เพิ่มอาหารที่กิน" for. */
 export interface QuickEntryFoodTarget {
   categoryName: string
-  addFood: NonNullable<QuickEntrySaved['addFood']>
+  /** The saved Quick Entry (its addFood, and undo for the toast shown after). */
+  saved: QuickEntrySaved
 }
 
 interface QuickEntryStore {

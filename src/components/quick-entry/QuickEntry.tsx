@@ -29,6 +29,7 @@ import { useQuickAddStore } from '@/store/useQuickAddStore'
 import { useQuickEntryStore } from '@/store/useQuickEntryStore'
 import { useTransactionStore } from '@/store/useTransactionStore'
 import type { Category } from '@/types'
+import { showQuickEntryToast } from './quickEntryToast'
 import { AllCategoriesList, AmountDisplay, CategoryBadge, DateChips, NumberPad, TypeToggle } from './QuickEntryParts'
 
 /** Centre of the + button above the bottom of the screen (BottomNav on phones; the floating + on lg+). */
@@ -103,7 +104,6 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
   const categories = useCategoryStore((s) => s.categories)
   const transactions = useTransactionStore((s) => s.transactions)
   const openSentenceEntry = useQuickAddStore((s) => s.setOpen)
-  const setFoodTarget = useQuickEntryStore((s) => s.setFoodTarget)
 
   const [stage, setStage] = useState<QuickEntryStage>('wheel')
   const [type, setType] = useState<QuickEntryType>('EXPENSE')
@@ -169,14 +169,7 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
     try {
       const saved = saveQuickEntry({ type, category, amount, date, note })
       onClose()
-      const addFood = saved.addFood
-      toast.success(saved.message, {
-        duration: addFood ? 10_000 : 6_000,
-        action: { label: 'เลิกทำ', onClick: () => saved.undo() },
-        cancel: addFood && category
-          ? { label: 'เพิ่มอาหารที่กิน', onClick: () => setFoodTarget({ categoryName: category.name, addFood }) }
-          : undefined,
-      })
+      showQuickEntryToast(saved.message, saved, saved.addFood ? category?.name : undefined)
     } catch (error) {
       saving.current = false
       toast.error(error instanceof Error ? error.message : 'บันทึกไม่สำเร็จ')
