@@ -24,6 +24,7 @@ import {
   type QuickEntryStage,
   type QuickEntryType,
 } from '@/lib/quickEntry'
+import { CLOSE_SIZE, DESKTOP_MIN_WIDTH, DESKTOP_PLUS, DESKTOP_PLUS_CENTER, PHONE_PLUS_CENTER } from '@/lib/quickEntryPlus'
 import { saveQuickEntry } from '@/lib/saveQuickEntry'
 import { cn } from '@/lib/utils'
 import { useCategoryStore } from '@/store/useCategoryStore'
@@ -32,12 +33,9 @@ import { useQuickEntryStore } from '@/store/useQuickEntryStore'
 import { useTransactionStore } from '@/store/useTransactionStore'
 import type { Category } from '@/types'
 import { showQuickEntryToast } from './quickEntryToast'
+import { PLUS_BUTTON_CLASS, PLUS_BUTTON_PRESS_CLASS, PLUS_ICON_CLASS } from './plusButton'
 import { AllCategoriesList, AmountDisplay, CategoryBadge, DateChips, NumberPad, TypeToggle } from './QuickEntryParts'
 
-/** Centre of the + button above the bottom of the screen (BottomNav on phones; the floating + on lg+). */
-const PHONE_ANCHOR_BOTTOM = 70
-const DESKTOP_ANCHOR_BOTTOM = 52
-const DESKTOP_MIN_WIDTH = 1024
 
 const todayKey = () => format(new Date(), 'yyyy-MM-dd')
 
@@ -69,9 +67,10 @@ export function QuickEntryButton() {
       aria-label="บันทึกด่วน"
       aria-keyshortcuts="N"
       title="บันทึกด่วน (N)"
-      className="fixed bottom-6 left-1/2 z-40 hidden size-14 -translate-x-1/2 items-center justify-center rounded-2xl border-2 border-b-4 border-[var(--quest-primary)] bg-[var(--quest-primary-container)] text-white shadow-[0_4px_0_0_var(--quest-primary)] transition-transform hover:scale-105 active:translate-y-[2px] active:border-b-2 motion-reduce:transition-none motion-reduce:hover:scale-100 lg:flex"
+      className={cn('fixed left-1/2 z-40 hidden -translate-x-1/2 lg:flex', PLUS_BUTTON_CLASS, PLUS_BUTTON_PRESS_CLASS)}
+      style={{ bottom: DESKTOP_PLUS.bottom, width: DESKTOP_PLUS.size, height: DESKTOP_PLUS.size }}
     >
-      <Plus className="size-7 stroke-[3.2px]" aria-hidden />
+      <Plus className={PLUS_ICON_CLASS} aria-hidden />
     </button>
   )
 }
@@ -122,7 +121,7 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
   const amountRef = useRef<HTMLDivElement>(null)
 
   const { width, height } = useViewport()
-  const anchorBottom = width >= DESKTOP_MIN_WIDTH ? DESKTOP_ANCHOR_BOTTOM : PHONE_ANCHOR_BOTTOM
+  const anchorBottom = width >= DESKTOP_MIN_WIDTH ? DESKTOP_PLUS_CENTER : PHONE_PLUS_CENTER
   const top = useMemo(
     () => mostUsedCategories(categories, transactions, type, new Date()),
     [categories, transactions, type]
@@ -335,10 +334,10 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
         type="button"
         onClick={onClose}
         aria-label="ปิดบันทึกด่วน"
-        className="absolute left-1/2 flex size-14 -translate-x-1/2 items-center justify-center rounded-2xl border-2 border-b-4 border-[var(--quest-primary)] bg-[var(--quest-primary-container)] text-white shadow-[0_4px_0_0_var(--quest-primary)]"
-        style={{ bottom: anchorBottom - 28 }}
+        className={cn('absolute left-1/2 -translate-x-1/2', PLUS_BUTTON_CLASS)}
+        style={{ bottom: anchorBottom - CLOSE_SIZE / 2, width: CLOSE_SIZE, height: CLOSE_SIZE }}
       >
-        <Plus aria-hidden className={cn('size-7 stroke-[3.2px] transition-transform duration-300 motion-reduce:transition-none', fanned && 'rotate-45')} />
+        <Plus aria-hidden className={cn(PLUS_ICON_CLASS, 'transition-transform duration-300 motion-reduce:transition-none', fanned && 'rotate-45')} />
       </button>
 
       {/* Amount pad, or every category, slides up over the wheel */}
@@ -346,7 +345,7 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
         inert={stage === 'wheel'}
         aria-label={stage === 'all' ? 'หมวดหมู่ทั้งหมด' : 'จำนวนเงิน'}
         className={cn(
-          'absolute inset-x-0 bottom-0 mx-auto flex max-h-[92dvh] w-full flex-col overflow-y-auto rounded-t-[28px] border-x-2 border-t-2 border-slate-200 bg-[#faf9f9] transition-transform duration-300 ease-out motion-reduce:transition-none dark:border-slate-800 dark:bg-slate-900',
+          'absolute inset-x-0 bottom-0 mx-auto flex max-h-[92dvh] w-full flex-col overflow-y-auto rounded-t-[28px] border-x-2 border-t-2 border-slate-200 bg-[var(--quest-background)] transition-transform duration-300 ease-out motion-reduce:transition-none dark:border-slate-800 dark:bg-slate-900',
           'lg:bottom-6 lg:w-[420px] lg:rounded-[28px] lg:border-2 lg:border-b-[6px]',
           stage === 'wheel' ? 'translate-y-[110%] lg:translate-y-[calc(100%+2rem)]' : 'translate-y-0'
         )}
@@ -393,7 +392,7 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
               type="button"
               disabled={!canSave}
               onClick={save}
-              className="h-13 w-full rounded-2xl border-2 border-b-[6px] border-[var(--quest-primary)] bg-[var(--quest-primary-container)] text-lg font-black text-white active:translate-y-[3px] active:border-b-2 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:active:translate-y-0"
+              className="h-13 w-full rounded-2xl border-2 border-b-[6px] border-[var(--quest-primary)] bg-[var(--quest-primary-container)] text-lg font-black text-white active:translate-y-[4px] active:border-b-2 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:active:translate-y-0"
             >
               บันทึก
             </button>

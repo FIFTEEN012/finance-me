@@ -5,6 +5,7 @@
 
 import { format, subDays } from 'date-fns'
 import type { Category, Transaction } from '@/types'
+import { CLOSE_SIZE } from './quickEntryPlus'
 
 /** How many categories the wheel shows before "ทั้งหมด…". */
 export const WHEEL_CATEGORY_COUNT = 8
@@ -221,8 +222,8 @@ function fitArc(count: number, rx: number, maxRy: number, size: WheelItemSize) {
   return { items, ry }
 }
 
-/** Half the + button's height, plus a gap: rows start above it. */
-const PLUS_CLEARANCE = 28 + 8
+/** Rows start above the × (half its height) plus a gap. */
+const PLUS_CLEARANCE = CLOSE_SIZE / 2 + 8
 
 /**
  * The compact fallback: rows above the +, filled left to right from the top

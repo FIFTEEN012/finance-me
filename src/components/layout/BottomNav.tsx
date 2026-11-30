@@ -26,6 +26,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { DataManager } from '@/components/shared/DataManager'
 import { ThemeToggle } from '@/components/shared/ThemeToggle'
 import { useQuickEntryStore } from '@/store/useQuickEntryStore'
+import { PLUS_BUTTON_CLASS, PLUS_BUTTON_PRESS_CLASS, PLUS_ICON_CLASS } from '@/components/quick-entry/plusButton'
+import { BOTTOM_NAV } from '@/lib/quickEntryPlus'
 import { cn } from '@/lib/utils'
 
 // 4 Primary navigation slots around the center (+) button
@@ -67,12 +69,13 @@ export function BottomNav() {
       {/* Unified Symmetrical Floating Capsule BottomNav (Mobile Only) */}
       <nav
         className={cn(
-          'fixed bottom-4 inset-x-0 mx-auto w-[92%] max-w-lg z-40 lg:hidden',
-          'h-18 rounded-3xl border-2 border-slate-200 dark:border-slate-800',
+          'fixed inset-x-0 mx-auto w-[92%] max-w-lg z-40 lg:hidden',
+          'rounded-3xl border-2 border-slate-200 dark:border-slate-800',
           'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md',
           'shadow-[0_8px_20px_-4px_rgba(0,0,0,0.15),0_6px_0_0_#e5e5e5] dark:shadow-[0_8px_20px_-4px_rgba(0,0,0,0.4),0_6px_0_0_#020617]',
           'px-2 flex items-center'
         )}
+        style={{ bottom: BOTTOM_NAV.bottom, height: BOTTOM_NAV.height }}
       >
         <div className="grid grid-cols-5 w-full items-center">
           {/* Left Slot 1 & 2 */}
@@ -107,9 +110,10 @@ export function BottomNav() {
             <button
               onClick={() => openQuickEntry(true)}
               aria-label="บันทึกด่วน"
-              className="relative -top-4.5 h-13 w-13 rounded-2xl border-2 border-b-4 border-[var(--quest-primary)] bg-[var(--quest-primary-container)] text-white shadow-[0_4px_0_0_var(--quest-primary)] active:translate-y-[2px] active:border-b-2 flex items-center justify-center transition-transform hover:scale-105 select-none"
+              className={cn('relative', PLUS_BUTTON_CLASS, PLUS_BUTTON_PRESS_CLASS)}
+              style={{ top: -BOTTOM_NAV.plusLift, width: BOTTOM_NAV.plusSize, height: BOTTOM_NAV.plusSize }}
             >
-              <Plus className="h-7 w-7 stroke-[3.2px]" />
+              <Plus className={PLUS_ICON_CLASS} />
             </button>
           </div>
 
