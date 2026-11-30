@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { CalendarIcon, Check, ChevronDown, Loader2, MessageCircle, Plus, Send, Sparkles, Trash2, X } from 'lucide-react'
+import { CalendarIcon, Check, ChevronDown, Loader2, Plus, Send, Sparkles, Trash2, X } from 'lucide-react'
 import { format } from 'date-fns'
 import { toast } from 'sonner'
 
@@ -13,7 +13,7 @@ import { Calendar } from '@/components/ui/calendar'
 import { CategoryIcon } from '@/components/shared/CategoryIcon'
 import { TagInput } from '@/components/shared/TagInput'
 import { useTransactionStore } from '@/store/useTransactionStore'
-import { useQuickAddStore } from '@/store/useQuickAddStore'
+import { useSentenceEntryStore } from '@/store/useSentenceEntryStore'
 import { useCategoryStore } from '@/store/useCategoryStore'
 import { bulkTransactionSchema } from '@/lib/bulkTransactionSchema'
 import { assertSavableTransaction, saveNewTransaction } from '@/lib/saveTransaction'
@@ -105,8 +105,8 @@ const typeOptions: { type: TransactionType; label: string }[] = [
   { type: 'TRANSFER', label: 'โอนย้าย' },
 ]
 
-export function QuickAddTransaction() {
-  const { open, setOpen } = useQuickAddStore()
+export function SentenceEntry() {
+  const { open, setOpen } = useSentenceEntryStore()
   const [rows, setRows] = useState<Entry[]>(initialRows)
   const [prompts, setPrompts] = useState<string[]>([])
   const [errors, setErrors] = useState<RowErrors>({})
@@ -121,19 +121,6 @@ export function QuickAddTransaction() {
   const categories = useCategoryStore((state) => state.categories)
   const getAllTags = useTransactionStore((state) => state.getAllTags)
   const allTags = getAllTags()
-
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      const target = event.target as HTMLElement
-      if (open || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable) return
-      if (event.key === 'n' || event.key === 'N') {
-        event.preventDefault()
-        setOpen(true)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, setOpen])
 
   useEffect(() => {
     if (!open) return
@@ -291,15 +278,6 @@ export function QuickAddTransaction() {
 
     return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        title="เพิ่มรายการด่วน (N)"
-        aria-label="เพิ่มรายการด่วน"
-        className="hidden lg:flex fixed bottom-6 right-6 z-50 size-14 items-center justify-center rounded-full border-2 border-[var(--quest-primary)] bg-[var(--quest-primary-container)] text-white shadow-lg transition-transform hover:scale-105 active:scale-95"
-      >
-        <MessageCircle className="size-6" />
-      </button>
-
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent
           showCloseButton={false}
@@ -309,7 +287,7 @@ export function QuickAddTransaction() {
             <div className="flex items-center gap-2.5">
               <span className="flex size-9 items-center justify-center rounded-xl bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"><Sparkles className="size-4.5" /></span>
               <div>
-                <DialogTitle className="text-sm font-semibold">เพิ่มรายการด่วน</DialogTitle>
+                <DialogTitle className="text-sm font-semibold">พิมพ์เป็นประโยค</DialogTitle>
                 <p className="text-[11px] text-gray-500 dark:text-white/45">พิมพ์ให้ Gemini ช่วยเตรียมรายการ</p>
               </div>
             </div>

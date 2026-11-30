@@ -5,7 +5,9 @@ import { usePathname } from 'next/navigation'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { BottomNav } from './BottomNav'
-import { QuickAddTransaction } from '@/components/shared/QuickAddTransaction'
+import { SentenceEntry } from '@/components/shared/SentenceEntry'
+import { QuickEntry, QuickEntryButton } from '@/components/quick-entry/QuickEntry'
+import { QuickEntryFoodDialog } from '@/components/quick-entry/QuickEntryFoodDialog'
 import { GlobalSearch } from '@/components/shared/GlobalSearch'
 import { OnboardingWizard } from '@/components/shared/OnboardingWizard'
 import { PwaRegister } from '@/components/shared/PwaRegister'
@@ -72,7 +74,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         <Topbar />
         <main
-          className="flex-1 overflow-y-auto px-4 py-6 pb-28 lg:px-8 lg:py-8 lg:pb-8"
+          className="flex-1 overflow-y-auto px-4 py-6 pb-28 lg:px-8 lg:py-8 lg:pb-28"
         >
           <div
             className="mx-auto w-full max-w-6xl"
@@ -96,8 +98,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <BottomNav />
+      <QuickEntryButton />
 
-      <QuickAddTransaction />
+      <QuickEntry />
+      <QuickEntryFoodDialog />
+      <SentenceEntry />
       <GlobalSearch />
       {/* Signed out, the app works on Guest Data; signing in is offered in the Topbar. */}
       {hydrated && !isPending && !onboardingCompleted && <OnboardingWizard />}
