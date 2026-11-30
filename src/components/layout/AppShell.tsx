@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { BottomNav } from './BottomNav'
-import { SentenceEntry } from '@/components/shared/SentenceEntry'
 import { QuickEntry, QuickEntryButton } from '@/components/quick-entry/QuickEntry'
 import { QuickEntryFoodDialog } from '@/components/quick-entry/QuickEntryFoodDialog'
 import { GlobalSearch } from '@/components/shared/GlobalSearch'
@@ -102,7 +101,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <QuickEntry />
       <QuickEntryFoodDialog />
-      <SentenceEntry />
       <GlobalSearch />
       {/* Signed out, the app works on Guest Data; signing in is offered in the Topbar. */}
       {hydrated && !isPending && !onboardingCompleted && <OnboardingWizard />}
