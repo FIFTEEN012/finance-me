@@ -71,6 +71,7 @@ export const financeTransactions = pgTable(
     note: text("note"),
     tags: jsonb("tags"),
     transferKind: text("transfer_kind"),
+    // No longer read or written (#41); old rows keep their value.
     linkedInvestmentOrderId: text("linked_investment_order_id"),
     householdId: uuid("household_id"),
     date: text("date"),
@@ -145,7 +146,7 @@ export const financeGoals = pgTable(
     color: text("color").notNull(),
     // Percentages whose celebration was already shown, e.g. [25, 50].
     milestonesCelebrated: jsonb("milestones_celebrated"),
-    // Saved amount follows the investment portfolio value.
+    // No longer read or written (#41): a goal once linked to the portfolio is a plain goal.
     linkedPortfolio: boolean("linked_portfolio"),
     // The goal's own createdAt (taken from the synced record).
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

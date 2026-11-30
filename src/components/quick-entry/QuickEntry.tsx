@@ -8,12 +8,11 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { format } from 'date-fns'
-import { LayoutGrid, MessageSquareText, Plus, X } from 'lucide-react'
+import { LayoutGrid, Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import {
   WHEEL_CATEGORY_COUNT,
-  WHEEL_CONTROLS_GAP,
   WHEEL_LABEL_GAP,
   mostUsedCategories,
   opensQuickEntry,
@@ -28,7 +27,6 @@ import { CLOSE_SIZE, DESKTOP_MIN_WIDTH, DESKTOP_PLUS, DESKTOP_PLUS_CENTER, PHONE
 import { saveQuickEntry } from '@/lib/saveQuickEntry'
 import { cn } from '@/lib/utils'
 import { useCategoryStore } from '@/store/useCategoryStore'
-import { useSentenceEntryStore } from '@/store/useSentenceEntryStore'
 import { useQuickEntryStore } from '@/store/useQuickEntryStore'
 import { useTransactionStore } from '@/store/useTransactionStore'
 import type { Category } from '@/types'
@@ -104,7 +102,6 @@ export function QuickEntry() {
 function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
   const categories = useCategoryStore((s) => s.categories)
   const transactions = useTransactionStore((s) => s.transactions)
-  const openSentenceEntry = useSentenceEntryStore((s) => s.setOpen)
 
   const [stage, setStage] = useState<QuickEntryStage>('wheel')
   const [type, setType] = useState<QuickEntryType>('EXPENSE')
@@ -177,11 +174,6 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
     }
   }
 
-  function openSentence() {
-    onClose()
-    openSentenceEntry(true)
-  }
-
   // Desktop keys while open (see quickEntryKeyAction).
   const keyState = useRef({ stage, top, pick, save, onClose })
   keyState.current = { stage, top, pick, save, onClose }
@@ -252,25 +244,16 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
         )}
       />
 
-      {/* The wheel: type toggle and Sentence Entry above an arc of categories around the + */}
+      {/* The wheel: type toggle above an arc of categories around the + */}
       <div inert={stage !== 'wheel'}>
         <div
           className={cn(
             'absolute left-1/2 flex -translate-x-1/2 items-center transition-opacity duration-200 motion-reduce:transition-none',
-            layout.controls.direction === 'row' ? 'flex-row' : 'flex-col',
             wheelShown ? 'opacity-100' : 'pointer-events-none opacity-0'
           )}
-          style={{ bottom: layout.controls.bottom, gap: WHEEL_CONTROLS_GAP }}
+          style={{ bottom: layout.controls.bottom }}
         >
           <TypeToggle value={type} onChange={changeType} />
-          <button
-            type="button"
-            onClick={openSentence}
-            className="inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-violet-700 hover:underline dark:bg-slate-800/95 dark:text-violet-300"
-          >
-            <MessageSquareText className="size-3.5" aria-hidden />
-            พิมพ์เป็นประโยค
-          </button>
         </div>
 
         <ul aria-label={type === 'EXPENSE' ? 'หมวดรายจ่ายที่ใช้บ่อย' : 'หมวดรายรับที่ใช้บ่อย'}>

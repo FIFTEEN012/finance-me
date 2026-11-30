@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { BottomNav } from './BottomNav'
-import { SentenceEntry } from '@/components/shared/SentenceEntry'
 import { QuickEntry, QuickEntryButton } from '@/components/quick-entry/QuickEntry'
 import { QuickEntryFoodDialog } from '@/components/quick-entry/QuickEntryFoodDialog'
 import { GlobalSearch } from '@/components/shared/GlobalSearch'
@@ -16,8 +15,7 @@ import { useBudgetAlert } from '@/hooks/useBudgetAlert'
 import { useRecurringTransactions } from '@/hooks/useRecurringTransactions'
 import { useHydrated } from '@/hooks/useHydrated'
 import { useOnboardingStore } from '@/store/useOnboardingStore'
-import { useInvestmentStore } from '@/store/useInvestmentStore'
-import { usePortfolioSnapshot } from '@/hooks/usePortfolioSnapshot'
+import { clearRemovedFeatureStorage } from '@/lib/removedFeatures'
 import { authClient } from '@/lib/auth-client'
 import { useRecordSync } from '@/lib/sync/appEngine'
 import { ensureLocalDataBelongsTo } from '@/lib/localOwner'
@@ -41,14 +39,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useRecurringTransactions(!isPending, !!session?.user)
   useRecordSync(session?.user?.id, ensureLocalDataBelongsTo)
 
-  const holdings = useInvestmentStore((state) => state.holdings)
-  const portfolioValue = holdings.reduce(
-    (sum, holding) => sum + holding.units * holding.currentPricePerUnit,
-    0
-  )
-
-  void portfolioValue
-  usePortfolioSnapshot()
+  // Removed features' data left in this browser (also for Guest Data, where no engine runs).
+  useEffect(() => {
+    try {
+      clearRemovedFeatureStorage(localStorage)
+    } catch {
+      // storage unavailable: nothing to clear
+    }
+  }, [])
 
   const hydrated = useHydrated()
   const onboardingCompleted = useOnboardingStore((state) => state.completed)
@@ -102,7 +100,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <QuickEntry />
       <QuickEntryFoodDialog />
-      <SentenceEntry />
       <GlobalSearch />
       {/* Signed out, the app works on Guest Data; signing in is offered in the Topbar. */}
       {hydrated && !isPending && !onboardingCompleted && <OnboardingWizard />}

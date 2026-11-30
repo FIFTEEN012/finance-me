@@ -34,10 +34,6 @@ export const SHARED_TABLE_KINDS = [
   'water-entry',
   'workout-session',
   'health-profile',
-  'investment-holding',
-  'investment-order',
-  'dividend',
-  'portfolio-snapshot',
   'monthly-expense-log',
   'monthly-tracked-category',
   'recurring-rule',
@@ -55,9 +51,22 @@ export type SharedTableKind = (typeof SHARED_TABLE_KINDS)[number]
 export const OWN_TABLE_KINDS = ['category', 'budget', 'goal', 'debt', 'transaction'] as const
 export type OwnTableKind = (typeof OWN_TABLE_KINDS)[number]
 
-/** Every kind the server accepts; it refuses kinds not listed here. */
+/** Every kind the server stores; it refuses kinds not listed here (or in `RETIRED_KINDS`). */
 export const RECORD_KINDS = [...SHARED_TABLE_KINDS, ...OWN_TABLE_KINDS] as const
 export type RecordKind = (typeof RECORD_KINDS)[number]
+
+/**
+ * Kinds of removed features (the investment portfolio, #42) that a device
+ * still on the old app may send. The server takes such a change as accepted
+ * and drops it: nothing is stored and the old device is not told of a
+ * refusal, so its sync status stays synced.
+ */
+export const RETIRED_KINDS = ['investment-holding', 'investment-order', 'dividend', 'portfolio-snapshot'] as const
+export type RetiredKind = (typeof RETIRED_KINDS)[number]
+
+export function isRetiredKind(kind: string): kind is RetiredKind {
+  return (RETIRED_KINDS as readonly string[]).includes(kind)
+}
 
 export const SYNC_CHANGES_PATH = '/api/sync/changes'
 
@@ -108,13 +117,21 @@ const isoTime = z
   .refine((s) => !Number.isNaN(Date.parse(s)), 'invalid time')
 
 export const changeSchema = z.object({
-  kind: z.enum(RECORD_KINDS),
+  kind: z.enum([...RECORD_KINDS, ...RETIRED_KINDS]),
   id: z.string().min(1).max(200),
   editedAt: isoTime,
   /** The whole record (replaces the stored one), or null to delete it. */
   data: z.record(z.string(), z.unknown()).nullable(),
 })
-export type SyncChange = z.infer<typeof changeSchema>
+/** A change as a device may send it: possibly of a retired kind. */
+export type IncomingChange = z.infer<typeof changeSchema>
+/** A change of a kind the server stores. */
+export type SyncChange = IncomingChange & { kind: RecordKind }
+
+/** Whether the server stores this change, i.e. it is not of a retired kind. */
+export function isStoredChange(change: IncomingChange): change is SyncChange {
+  return !isRetiredKind(change.kind)
+}
 
 export const pushRequestSchema = z.object({
   changes: z.array(changeSchema).min(1).max(MAX_PUSH_CHANGES),
@@ -130,7 +147,7 @@ export const pullQuerySchema = z.object({
 })
 
 export type PushResult = {
-  kind: RecordKind
+  kind: RecordKind | RetiredKind
   id: string
   status: 'accepted' | 'rejected'
   /** On rejection: the stored record that won. */

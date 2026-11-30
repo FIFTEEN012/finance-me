@@ -9,6 +9,8 @@ import { defaultCategories } from '@/lib/defaultCategories'
 import {
   DEFAULT_PULL_LIMIT,
   OWN_TABLE_KINDS,
+  isStoredChange,
+  type IncomingChange,
   type OwnTableKind,
   type PullResponse,
   type PushResponse,
@@ -340,13 +342,14 @@ async function refuseFromBeforeReset(tx: Tx, ownerId: string, change: SyncChange
  * (`TABLE_KINDS`) are written there; the rest go to `user_records`. A record
  * a kind cannot store (missing required fields) is refused, and so is every
  * change when `knownGeneration` (the Reset generation the device knew when it
- * queued them) is older than the owner's current one. Edit times are never
- * compared with the server clock.
+ * queued them) is older than the owner's current one. A change of a retired
+ * kind (`RETIRED_KINDS`) is answered as accepted and dropped. Edit times are
+ * never compared with the server clock.
  */
 export async function pushChanges(
   db: Db,
   ownerId: string,
-  changes: SyncChange[],
+  changes: IncomingChange[],
   knownGeneration?: number,
 ): Promise<PushResponse> {
   return db.transaction(async (tx) => {
@@ -355,6 +358,10 @@ export async function pushChanges(
     const queuedBeforeReset = resetAt !== null && knownGeneration !== undefined && knownGeneration < generation
     const results: PushResult[] = []
     for (const change of changes) {
+      if (!isStoredChange(change)) {
+        results.push({ kind: change.kind, id: change.id, status: 'accepted' })
+        continue
+      }
       if (queuedBeforeReset) {
         results.push(await refuseFromBeforeReset(tx, ownerId, change, resetAt))
         continue

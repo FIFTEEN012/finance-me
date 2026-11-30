@@ -1,5 +1,7 @@
 export type TransactionType = 'INCOME' | 'EXPENSE' | 'TRANSFER'
 
+// investment_buy/investment_sell are kept only so old transactions still load and
+// sync; nothing creates them now (the investment feature was removed, #41).
 export type TransferKind = 'investment_buy' | 'investment_sell' | 'internal_transfer'
 
 export interface Category {
@@ -21,7 +23,6 @@ export interface Transaction {
   description: string
   note?: string
   tags?: string[]
-  linkedInvestmentOrderId?: string
   transferKind?: TransferKind
   date: string
   createdAt: string
@@ -62,8 +63,6 @@ export interface Goal {
   color: string
   createdAt: string
   milestonesCelebrated?: number[]  // percentages already celebrated e.g. [25, 50]
-  /** If true, savedAmount auto-syncs from investment portfolio value (THB) */
-  linkedPortfolio?: boolean
 }
 
 export interface NetWorthSnapshot {
@@ -199,39 +198,6 @@ export interface HealthProfile {
   updatedAt: string
 }
 
-export type AssetClass = 'stock' | 'mutual_fund' | 'etf' | 'crypto' | 'bond' | 'other'
-
-export interface PortfolioSnapshot {
-  date: string         // YYYY-MM-DD
-  totalValueTHB: number
-  totalCostTHB: number
-}
-
-export interface DividendRecord {
-  id: string
-  holdingId: string
-  amountPerUnit: number
-  totalAmount: number
-  date: string         // YYYY-MM-DD
-  note?: string
-  createdAt: string
-}
-
-export interface InvestmentOrder {
-  id: string
-  holdingId: string
-  transactionId: string
-  feeTransactionId?: string
-  type: 'BUY'
-  units: number
-  pricePerUnit: number
-  fee: number
-  currency: string
-  date: string
-  note?: string
-  createdAt: string
-}
-
 /** Monthly lump-sum expense record per category — for tracking variable monthly spending */
 export interface MonthlyExpenseLog {
   id: string
@@ -317,17 +283,3 @@ export interface Subscription {
   createdAt: string
 }
 
-export interface InvestmentHolding {
-  id: string
-  name: string           // ชื่อหลักทรัพย์
-  ticker?: string        // ตัวย่อ เช่น PTT, BTC
-  assetClass: AssetClass
-  units: number          // จำนวนหน่วย/หุ้น
-  currency: string      // สกุลเงิน เช่น 'THB', 'USD', 'SGD'
-  avgCostPerUnit: number // ราคาต้นทุนเฉลี่ยต่อหน่วย (ในสกุลเงินที่เลือก)
-  currentPricePerUnit: number  // ราคาปัจจุบันต่อหน่วย (ในสกุลเงินที่เลือก)
-  color: string
-  note?: string
-  lastPriceUpdate: string  // ISO date
-  createdAt: string
-}

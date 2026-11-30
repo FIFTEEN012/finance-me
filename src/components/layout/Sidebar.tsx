@@ -9,7 +9,6 @@ import {
   BarChart3,
   Tags,
   Target,
-  TrendingUp,
   Settings,
   SplitSquareHorizontal,
   FileUp,
@@ -37,12 +36,6 @@ const groupedNav = [
       { href: '/budgets', label: 'งบประมาณ', icon: PiggyBank },
       { href: '/reports', label: 'รายงาน', icon: BarChart3 },
       { href: '/goals', label: 'เป้าหมาย', icon: Target },
-    ],
-  },
-  {
-    title: 'Portfolio',
-    items: [
-      { href: '/investments', label: 'พอร์ตลงทุน', icon: TrendingUp },
       { href: '/bill-split', label: 'แบ่งบิล & ยืม-คืน', icon: SplitSquareHorizontal },
     ],
   },

@@ -36,8 +36,6 @@ export async function PUT(
   if (body.note !== undefined) updateData.note = body.note;
   if (body.tags !== undefined) updateData.tags = body.tags;
   if (body.transferKind !== undefined) updateData.transferKind = body.transferKind;
-  if (body.linkedInvestmentOrderId !== undefined)
-    updateData.linkedInvestmentOrderId = body.linkedInvestmentOrderId;
   if (body.date !== undefined) {
     updateData.date = body.date;
     updateData.occurredAt = new Date(

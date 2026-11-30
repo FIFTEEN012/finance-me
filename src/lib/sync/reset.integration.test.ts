@@ -30,7 +30,15 @@ import * as resetRoute from "@/app/api/sync/reset/route";
 import { createTestDb, insertUser, integrationDbUrl, type TestDb } from "@/test/pgTestDb";
 import { appDevicePool, createDevice, type DeviceNetwork, type Item } from "@/test/syncDevices";
 import { APP_SYNC_KINDS } from "@/lib/sync/appKinds";
-import { RECORD_KINDS, SYNC_CHANGES_PATH, SYNC_RESET_PATH, type PullResponse } from "@/lib/sync/contract";
+import {
+  RECORD_KINDS,
+  SYNC_CHANGES_PATH,
+  SYNC_RESET_PATH,
+  isRetiredKind,
+  type PullResponse,
+  type RecordKind,
+} from "@/lib/sync/contract";
+import { SYNC_ENGINE_KEYS } from "@/lib/sync/engine";
 import { resetUserData } from "@/lib/sync/reset";
 import { clearLocalUserData } from "@/lib/localOwner";
 import { defaultCategories } from "@/lib/defaultCategories";
@@ -376,6 +384,55 @@ describe.skipIf(!integrationDbUrl())("Reset across devices", () => {
     expect(txs()).toHaveLength(2);
     expect(a.engine.getStatus().pending).toBe(1);
     expect((await liveOnServer(ALICE)).filter((r) => r.kind === "transaction")).toHaveLength(1);
+  });
+
+  it("completes with portfolio changes still queued, and no device ends up holding any of them", async () => {
+    // A device still on the old app queues a portfolio edit while offline.
+    const old = createDevice(network, ALICE, { kind: "investment-holding" as RecordKind, startAt: START });
+    await old.engine.sync();
+    old.offline = true;
+    old.add({ id: "h-1", name: "SCB", units: 10, currentPricePerUnit: 120 });
+    await old.engine.sync();
+    expect(old.engine.getStatus().pending).toBe(1);
+
+    // The device pressing Reset still has a portfolio change in its queue.
+    const a = pool.create(ALICE, { startAt: START });
+    const b = pool.create(ALICE, { startAt: START });
+    pool.use(a);
+    useTransactionStore.getState().addTransaction(lunch);
+    await a.engine.sync();
+    a.storage.setItem(
+      SYNC_ENGINE_KEYS.queue,
+      JSON.stringify([
+        { kind: "portfolio-snapshot", id: "2026-11-01", editedAt: new Date(START).toISOString(), data: { date: "2026-11-01", value: 1200 } },
+      ]),
+    );
+    pool.use(b);
+    await b.engine.sync();
+    expect(txs()).toHaveLength(1);
+
+    pool.use(a);
+    a.tick(60_000);
+    expect(await pressReset(a)).toBe(true);
+    expect(a.engine.getStatus()).toMatchObject({ state: "synced", pending: 0 });
+
+    old.offline = false;
+    await old.engine.sync();
+    expect(old.engine.getStatus()).toMatchObject({ state: "synced", pending: 0 });
+
+    pool.use(b);
+    await b.engine.sync();
+    expect(txs()).toEqual([]);
+    expect(categoryIds()).toEqual(defaultIds);
+    expect(b.engine.getStatus()).toMatchObject({ state: "synced", pending: 0 });
+
+    network.signInAs(ALICE);
+    const res = await changesRoute.GET(new Request(`http://localhost${SYNC_CHANGES_PATH}`));
+    const { records } = (await res.json()) as PullResponse;
+    expect(records.filter((r) => isRetiredKind(r.kind))).toEqual([]);
+    const live = await liveOnServer(ALICE);
+    expect(live).toHaveLength(defaultCategories.length);
+    expect(live).toEqual(expect.arrayContaining(defaultsAsLive));
   });
 
   it("refuses a Reset without a signed-in user", async () => {
