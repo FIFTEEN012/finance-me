@@ -33,7 +33,7 @@ import { useQuickEntryStore } from '@/store/useQuickEntryStore'
 import { useTransactionStore } from '@/store/useTransactionStore'
 import type { Category } from '@/types'
 import { showQuickEntryToast } from './quickEntryToast'
-import { PLUS_BUTTON_CLASS, PLUS_BUTTON_PRESS_CLASS, PLUS_ICON_CLASS } from './plusButton'
+import { DESKTOP_PLUS_BUTTON_CLASS, PLUS_BUTTON_CLASS, PLUS_ICON_CLASS } from './plusButton'
 import { AllCategoriesList, AmountDisplay, CategoryBadge, DateChips, NumberPad, TypeToggle } from './QuickEntryParts'
 
 
@@ -67,7 +67,7 @@ export function QuickEntryButton() {
       aria-label="บันทึกด่วน"
       aria-keyshortcuts="N"
       title="บันทึกด่วน (N)"
-      className={cn('fixed left-1/2 z-40 hidden -translate-x-1/2 lg:flex', PLUS_BUTTON_CLASS, PLUS_BUTTON_PRESS_CLASS)}
+      className={DESKTOP_PLUS_BUTTON_CLASS}
       style={{ bottom: DESKTOP_PLUS.bottom, width: DESKTOP_PLUS.size, height: DESKTOP_PLUS.size }}
     >
       <Plus className={PLUS_ICON_CLASS} aria-hidden />
