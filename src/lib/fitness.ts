@@ -80,7 +80,7 @@ export function weeklyExercise(
   date: string,
 ): WeeklyExercise {
   const minutes = weekMinutes(entries, date)
-  const target = profile ? WEEKLY_MINUTES[profile.goal] : DEFAULT_WEEKLY_MINUTES
+  const target = profile ? recommend(profile).weeklyExerciseMinutes : DEFAULT_WEEKLY_MINUTES
   return { minutes, target, reached: minutes >= target }
 }
 

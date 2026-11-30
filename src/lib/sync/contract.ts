@@ -128,6 +128,11 @@ export type IncomingChange = z.infer<typeof changeSchema>
 /** A change of a kind the server stores. */
 export type SyncChange = IncomingChange & { kind: RecordKind }
 
+/** Whether the server stores this change, i.e. it is not of a retired kind. */
+export function isStoredChange(change: IncomingChange): change is SyncChange {
+  return !isRetiredKind(change.kind)
+}
+
 export const pushRequestSchema = z.object({
   changes: z.array(changeSchema).min(1).max(MAX_PUSH_CHANGES),
   /** The Reset generation the device knew when it queued these changes; absent = none heard yet. */

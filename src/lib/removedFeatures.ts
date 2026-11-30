@@ -1,5 +1,5 @@
 import { isRetiredKind } from '@/lib/sync/contract'
-import { SYNC_ENGINE_KEYS, type SyncStorage } from '@/lib/sync/engine'
+import { kindOfSyncKey, SYNC_ENGINE_KEYS, type SyncStorage } from '@/lib/sync/engine'
 
 /**
  * localStorage keys of removed features (the investment portfolio, #42). A
@@ -24,8 +24,6 @@ function filterList(storage: SyncStorage, key: string, keep: (entry: unknown) =>
   if (kept.length !== list.length) storage.setItem(key, JSON.stringify(kept))
 }
 
-const kindOfKey = (entry: unknown) => (typeof entry === 'string' ? entry.split('\u0000')[0] : '')
-
 /**
  * Removes what removed features left in this browser: their persisted stores
  * (and the old sync's markers for them), and their records in the sync
@@ -40,7 +38,7 @@ export function clearRemovedFeatureStorage(storage: SyncStorage) {
       }
     }
     filterList(storage, SYNC_ENGINE_KEYS.queue, (c) => !isRetiredKind(String((c as { kind?: unknown })?.kind)))
-    filterList(storage, SYNC_ENGINE_KEYS.refused, (key) => !isRetiredKind(kindOfKey(key)))
+    filterList(storage, SYNC_ENGINE_KEYS.refused, (key) => !isRetiredKind(kindOfSyncKey(key)))
     filterList(storage, SYNC_ENGINE_KEYS.uploadedKinds, (kind) => !isRetiredKind(String(kind)))
   } catch {
     // storage unavailable (private mode, blocked site data): nothing to clear

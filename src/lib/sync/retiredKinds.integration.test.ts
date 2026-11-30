@@ -28,7 +28,7 @@ vi.mock("@/lib/server-auth", () => ({
 import * as changesRoute from "@/app/api/sync/changes/route";
 import { createTestDb, insertUser, integrationDbUrl, type TestDb } from "@/test/pgTestDb";
 import { createDevice, type DeviceNetwork } from "@/test/syncDevices";
-import type { PullResponse, PushResponse, RecordKind } from "@/lib/sync/contract";
+import { RETIRED_KINDS, type PullResponse, type PushResponse, type RecordKind } from "@/lib/sync/contract";
 
 const ALICE = "user-alice";
 
@@ -40,7 +40,7 @@ const network: DeviceNetwork = {
 };
 
 /** Record kinds of the removed portfolio, which a device still on the old app keeps sending. */
-const PORTFOLIO_KINDS = ["investment-holding", "investment-order", "dividend", "portfolio-snapshot"];
+const PORTFOLIO_KINDS = RETIRED_KINDS;
 
 const holding = { id: "h-1", name: "SCB", units: 10, currentPricePerUnit: 120 };
 const soap = { id: "11111111-1111-4111-8111-111111111111", name: "สบู่", startDate: "2026-11-01" };

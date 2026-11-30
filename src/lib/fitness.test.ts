@@ -86,6 +86,8 @@ describe('weeklyExercise', () => {
 
   it('uses the weekly target of the health profile', () => {
     expect(weeklyExercise(entries, { ...man, goal: 'lose' }, '2026-11-22').target).toBe(250)
+    expect(weeklyExercise(entries, { ...man, goal: 'maintain' }, '2026-11-22').target).toBe(150)
+    expect(weeklyExercise(entries, { ...man, goal: 'gain' }, '2026-11-22').target).toBe(150)
   })
 
   it('starts again at zero on a new week', () => {

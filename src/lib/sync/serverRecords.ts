@@ -9,7 +9,7 @@ import { defaultCategories } from '@/lib/defaultCategories'
 import {
   DEFAULT_PULL_LIMIT,
   OWN_TABLE_KINDS,
-  isRetiredKind,
+  isStoredChange,
   type IncomingChange,
   type OwnTableKind,
   type PullResponse,
@@ -357,12 +357,11 @@ export async function pushChanges(
     const { generation, resetAt } = await lastReset(tx, ownerId)
     const queuedBeforeReset = resetAt !== null && knownGeneration !== undefined && knownGeneration < generation
     const results: PushResult[] = []
-    for (const incoming of changes) {
-      if (isRetiredKind(incoming.kind)) {
-        results.push({ kind: incoming.kind, id: incoming.id, status: 'accepted' })
+    for (const change of changes) {
+      if (!isStoredChange(change)) {
+        results.push({ kind: change.kind, id: change.id, status: 'accepted' })
         continue
       }
-      const change = incoming as SyncChange
       if (queuedBeforeReset) {
         results.push(await refuseFromBeforeReset(tx, ownerId, change, resetAt))
         continue
