@@ -101,6 +101,16 @@ export const SYNC_ENGINE_KEYS = {
   refused: 'finance-sync-refused',
 } as const
 
+const KEY_SEPARATOR = '\u0000'
+
+/** The key naming one record (kind + id) in the engine's stored lists, e.g. `SYNC_ENGINE_KEYS.refused`. */
+const keyOf = (kind: string, id: string) => `${kind}${KEY_SEPARATOR}${id}`
+
+/** The record kind in a key from the engine's stored lists ('' if it is not a key). */
+export function kindOfSyncKey(key: unknown): string {
+  return typeof key === 'string' ? key.split(KEY_SEPARATOR)[0] : ''
+}
+
 /** Edit time any real edit beats, e.g. for records uploaded from pre-sync local data. */
 export const OLDEST_EDITED_AT = new Date(0).toISOString()
 const PRE_SYNC_EDITED_AT = OLDEST_EDITED_AT
@@ -124,8 +134,6 @@ export function createSyncEngine({ fetch: fetchImpl, storage, now = Date.now, pu
   let running: Promise<void> | null = null
   let rerun = false
   let status: SyncStatus = { state: 'synced', pending: 0, refused: 0, syncing: false, lastSyncedAt: null }
-
-  const keyOf = (kind: string, id: string) => `${kind}\u0000${id}`
 
   function readJson<T>(key: string, fallback: T): T {
     try {

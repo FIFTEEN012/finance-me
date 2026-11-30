@@ -146,7 +146,6 @@ export const financeGoals = pgTable(
     color: text("color").notNull(),
     // Percentages whose celebration was already shown, e.g. [25, 50].
     milestonesCelebrated: jsonb("milestones_celebrated"),
-    // Saved amount follows the investment portfolio value.
     // No longer read or written (#41): a goal once linked to the portfolio is a plain goal.
     linkedPortfolio: boolean("linked_portfolio"),
     // The goal's own createdAt (taken from the synced record).

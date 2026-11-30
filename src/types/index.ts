@@ -1,5 +1,7 @@
 export type TransactionType = 'INCOME' | 'EXPENSE' | 'TRANSFER'
 
+// investment_buy/investment_sell are kept only so old transactions still load and
+// sync; nothing creates them now (the investment feature was removed, #41).
 export type TransferKind = 'investment_buy' | 'investment_sell' | 'internal_transfer'
 
 export interface Category {
