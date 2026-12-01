@@ -67,6 +67,21 @@ describe('Workout Sessions', () => {
   })
 })
 
+describe('Effort Rating on a quick-logged Workout Session', () => {
+  it('stores an Effort Rating, changes it and clears it again', () => {
+    const quick = { date: '2026-11-25', activity: 'run', name: 'วิ่ง', minutes: 30, kcal: 290 }
+    useNutritionStore.getState().addExercise({ ...quick, effort: 'easy' })
+    const [session] = useNutritionStore.getState().exercise
+    expect(session.effort).toBe('easy')
+
+    useNutritionStore.getState().updateExercise(session.id, { ...quick, effort: 'hard' })
+    expect(useNutritionStore.getState().exercise[0].effort).toBe('hard')
+
+    useNutritionStore.getState().updateExercise(session.id, { ...quick, effort: undefined })
+    expect(useNutritionStore.getState().exercise[0]).toEqual({ ...quick, id: session.id, createdAt: session.createdAt })
+  })
+})
+
 describe('water undo', () => {
   it('undoing a sip removes only that sip', () => {
     const store = useNutritionStore.getState()

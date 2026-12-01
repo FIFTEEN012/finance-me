@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { MoveDetailDialog } from '@/components/workouts/MoveDetail'
+import { EffortChoice } from '@/components/workouts/EffortChoice'
 import { FALLBACK_WEIGHT_KG, estimateBurn, exerciseLabel } from '@/lib/fitness'
 import { getMove, type Move } from '@/lib/moves'
 import { checklistSections, planMinutes, type ChecklistSection, type PlanStep } from '@/lib/workoutPlan'
@@ -16,11 +17,13 @@ import { todayKey } from '@/lib/recurring'
 import { cn } from '@/lib/utils'
 import { useNutritionStore } from '@/store/useNutritionStore'
 import { sessionMoves, useWorkoutPlanStore, type ActivePlan } from '@/store/useWorkoutPlanStore'
+import type { EffortRating } from '@/types'
 
 function FinishDialog({ active, open, onOpenChange }: { active: ActivePlan; open: boolean; onOpenChange: (o: boolean) => void }) {
   const finishPlan = useWorkoutPlanStore((s) => s.finishPlan)
   const weight = useNutritionStore((s) => s.profile?.weightKg) ?? FALLBACK_WEIGHT_KG
   const [minutes, setMinutes] = useState(() => String(Math.max(1, planMinutes(active.plan))))
+  const [effort, setEffort] = useState<EffortRating | undefined>()
   const mins = Number(minutes)
   const invalid = minutes === '' || !Number.isInteger(mins) || mins <= 0 || mins > 600
   const kcal = invalid ? 0 : estimateBurn(active.plan.activity, mins, weight)
@@ -37,7 +40,7 @@ function FinishDialog({ active, open, onOpenChange }: { active: ActivePlan; open
           onSubmit={(e) => {
             e.preventDefault()
             if (invalid) return
-            finishPlan({ date: todayKey(), minutes: mins, kcal })
+            finishPlan({ date: todayKey(), minutes: mins, kcal, effort })
             toast.success(`บันทึก${exerciseLabel(active.plan.activity)} ${mins} นาทีแล้ว`)
             onOpenChange(false)
           }}
@@ -51,6 +54,7 @@ function FinishDialog({ active, open, onOpenChange }: { active: ActivePlan; open
             {exerciseLabel(active.plan.activity)} ≈ <span className="num font-bold tabular-nums">{kcal}</span> kcal ·
             ทำแล้ว {done.length} จาก {active.plan.moves.length} ท่า
           </p>
+          <EffortChoice value={effort} onChange={setEffort} />
           {done.length === 0 && (
             <p className="text-xs text-amber-700 dark:text-amber-400">ยังไม่ได้ติ๊กเซ็ตไหนเลย จะบันทึกเฉพาะเวลาโดยไม่มีรายการท่า</p>
           )}

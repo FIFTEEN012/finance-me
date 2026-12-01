@@ -31,6 +31,7 @@ import { ExerciseInput, FoodInput, ProfileInput, useNutritionStore } from '@/sto
 import { useTransactionStore } from '@/store/useTransactionStore'
 import { useCategoryStore } from '@/store/useCategoryStore'
 import { savePhotoDraft } from '@/lib/photoDraftExpense'
+import { effortLabel } from '@/lib/effortRating'
 import { DEFAULT_FOOD_CATEGORY_ID, foodCategories } from '@/lib/foodCategory'
 import { formatCurrency } from '@/lib/utils'
 import { todayKey } from '@/lib/recurring'
@@ -409,6 +410,11 @@ export default function NutritionPage() {
                 <div className="flex items-center gap-2">
                 <p className="flex-1 min-w-0 text-sm text-slate-800 dark:text-slate-100 break-words">
                   {e.name} <span className="text-slate-500 dark:text-slate-400">· {e.minutes} นาที</span>
+                  {e.effort && (
+                    <span className="ml-1.5 inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                      ความหนัก: {effortLabel(e.effort)}
+                    </span>
+                  )}
                 </p>
                 <p className="text-sm num tabular-nums text-slate-500 dark:text-slate-400">{n(e.kcal)} kcal</p>
                 <Button variant="ghost" size="icon" aria-label={`แก้ไข ${e.name}`} onClick={() => { setEditingExercise(e); setExerciseOpen(true) }}>

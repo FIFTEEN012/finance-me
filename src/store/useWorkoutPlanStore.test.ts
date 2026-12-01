@@ -96,6 +96,28 @@ describe('finishPlan', () => {
   })
 })
 
+describe('finishPlan with an Effort Rating', () => {
+  it('stores the Effort Rating on the Workout Session', () => {
+    useWorkoutPlanStore.getState().startPlan(pushUps)
+    useWorkoutPlanStore.getState().toggleSet(0, 0)
+
+    useWorkoutPlanStore.getState().finishPlan({ date: '2026-11-25', minutes: 5, kcal: 25, effort: 'hard' })
+
+    expect(useNutritionStore.getState().exercise[0].effort).toBe('hard')
+  })
+
+  it('saves the Workout Session without an Effort Rating when it is skipped', () => {
+    useWorkoutPlanStore.getState().startPlan(pushUps)
+    useWorkoutPlanStore.getState().toggleSet(0, 0)
+
+    useWorkoutPlanStore.getState().finishPlan({ date: '2026-11-25', minutes: 5, kcal: 25 })
+
+    const [session] = useNutritionStore.getState().exercise
+    expect(session).not.toHaveProperty('effort')
+    expect(session.minutes).toBe(5)
+  })
+})
+
 describe('cancelPlan', () => {
   it('drops the plan without logging a Workout Session', () => {
     const store = useWorkoutPlanStore.getState()
