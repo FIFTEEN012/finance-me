@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { User, LogOut, Loader2 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { LogOut, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   DropdownMenu,
@@ -10,9 +11,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { AuthModal } from '@/components/auth/AuthModal'
 import { useAuthStore } from '@/store/useAuthStore'
 import { signOutOfThisDevice } from '@/lib/signOut'
+import { LOGIN_PATH } from '@/lib/signInGate'
 import { cn } from '@/lib/utils'
 
 interface UserMenuProps {
@@ -22,13 +23,16 @@ interface UserMenuProps {
 
 export function UserMenu({ triggerClassName, menuContentClassName }: UserMenuProps) {
   const user = useAuthStore((state) => state.user)
-  const [authOpen, setAuthOpen] = useState(false)
+  const router = useRouter()
   const [loggingOut, setLoggingOut] = useState(false)
 
   const handleLogout = async () => {
     setLoggingOut(true)
     try {
-      if (await signOutOfThisDevice()) toast.success('ออกจากระบบเรียบร้อยแล้ว')
+      if (await signOutOfThisDevice()) {
+        toast.success('ออกจากระบบเรียบร้อยแล้ว')
+        router.replace(LOGIN_PATH)
+      }
     } catch {
       toast.error('ไม่สามารถออกจากระบบได้')
     } finally {
@@ -36,23 +40,8 @@ export function UserMenu({ triggerClassName, menuContentClassName }: UserMenuPro
     }
   }
 
-  if (!user) {
-    return (
-      <>
-        <button
-          onClick={() => setAuthOpen(true)}
-          className={cn(
-            'flex items-center gap-1.5 rounded-full border-2 border-[#becbb1] bg-white px-3 py-1.5 text-xs font-bold text-[#454e3d] hover:bg-[#f4f3f3] dark:border-[#3b4630] dark:bg-[#1c2117] dark:text-[#c2cfb4] transition-all cursor-pointer',
-            triggerClassName
-          )}
-        >
-          <User className="w-3.5 h-3.5" />
-          <span>เข้าสู่ระบบ</span>
-        </button>
-        <AuthModal open={authOpen} onOpenChange={setAuthOpen} />
-      </>
-    )
-  }
+  // The app is only shown signed in; nothing to offer before the user is known.
+  if (!user) return null
 
   const userInitial = (user.name || user.email || 'U')[0].toUpperCase()
 
@@ -96,7 +85,6 @@ export function UserMenu({ triggerClassName, menuContentClassName }: UserMenuPro
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <AuthModal open={false} onOpenChange={() => {}} />
     </>
   )
 }
