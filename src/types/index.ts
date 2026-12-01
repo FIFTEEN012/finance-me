@@ -182,6 +182,49 @@ export interface WorkoutPlan {
   moves: PlanMove[]
   /** Absent on plans saved before formats existed: read as 'straight'. */
   format?: PlanFormat
+  /** Set when the plan is a day of a Weekly Plan: finishing it marks that day done. */
+  weeklyDay?: WeeklyDayRef
+}
+
+/** Which day of which Weekly Plan a Workout Plan belongs to. */
+export interface WeeklyDayRef {
+  weeklyPlanId: string
+  date: string      // YYYY-MM-DD
+}
+
+/** What the user chose when planning a week. */
+export interface WeeklyPlanChoices {
+  /** Days of the week to train, 0 = Sunday … 6 = Saturday (2–6 of them). */
+  weekdays: number[]
+  /** Minutes per session; no day's plan takes longer. */
+  minutes: number
+  equipment: 'bodyweight' | 'dumbbell'
+  level: 'beginner' | 'intermediate'
+  goal: BodyGoal | 'stretch'
+}
+
+/** One training day of a Weekly Plan. */
+export interface WeeklyPlanDay {
+  date: string      // YYYY-MM-DD
+  /** Body part the day trains; absent when the plan does not follow one (stretching, or a Coach plan). */
+  focus?: 'full' | 'upper' | 'lower' | 'core' | 'cardio'
+  plan: WorkoutPlan
+  /** The Workout Session that did this day; absent = not done yet. */
+  sessionId?: string
+}
+
+/**
+ * The Workout Plans for the 7 days from `startDate`, one per training day
+ * (GLOSSARY: Weekly Plan). At most one per user.
+ */
+export interface WeeklyPlan {
+  id: string
+  startDate: string // YYYY-MM-DD, the first of its 7 days
+  choices: WeeklyPlanChoices
+  /** Who drafted it: the rule-based builder, or the Coach (#47). */
+  source: 'builder' | 'coach'
+  days: WeeklyPlanDay[]
+  createdAt: string
 }
 
 export type Sex = 'male' | 'female'

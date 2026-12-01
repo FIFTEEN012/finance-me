@@ -2,7 +2,7 @@
 
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { ExerciseEntry, SessionMove, WorkoutPlan } from '@/types'
+import type { ExerciseEntry, SessionMove, WeeklyPlan, WorkoutPlan } from '@/types'
 import { exerciseLabel } from '@/lib/fitness'
 import { planFormat, planFromSession } from '@/lib/workoutPlan'
 import { useNutritionStore } from '@/store/useNutritionStore'
@@ -25,6 +25,14 @@ export function sessionMoves(active: ActivePlan): SessionMove[] {
       restSeconds: m.restSeconds,
     }))
     .filter((m) => m.sets > 0)
+}
+
+/** The Weekly Plan with the day `plan` was opened from marked done by `sessionId`; unchanged when the plan is not from this Weekly Plan. */
+function markWeeklyDayDone(weekly: WeeklyPlan | null, plan: WorkoutPlan, sessionId: string): WeeklyPlan | null {
+  const ref = plan.weeklyDay
+  if (!weekly || !ref || ref.weeklyPlanId !== weekly.id) return weekly
+  if (!weekly.days.some((d) => d.date === ref.date)) return weekly
+  return { ...weekly, days: weekly.days.map((d) => (d.date === ref.date ? { ...d, sessionId } : d)) }
 }
 
 export interface FinishInput {
@@ -55,6 +63,15 @@ interface WorkoutPlanStore {
   finishPlan: (input: FinishInput) => void
   /** Drops the active plan without logging anything. */
   cancelPlan: () => void
+  /** The user's one Weekly Plan, or null. */
+  weekly: WeeklyPlan | null
+  /** Makes `weekly` the Weekly Plan, replacing any other (ask first). */
+  setWeeklyPlan: (weekly: WeeklyPlan | null) => void
+  /**
+   * Puts the Weekly Plan's Workout Plan for `date` in the editor, tagged with
+   * its day so finishing it marks the day done. False on a rest day.
+   */
+  openWeeklyDay: (date: string) => boolean
 }
 
 export const useWorkoutPlanStore = create<WorkoutPlanStore>()(
@@ -62,6 +79,7 @@ export const useWorkoutPlanStore = create<WorkoutPlanStore>()(
     (set, get) => ({
       active: null,
       draft: null,
+      weekly: null,
       setDraft: (plan) => set({ draft: plan }),
       startPlan: (plan) =>
         set({
@@ -89,7 +107,7 @@ export const useWorkoutPlanStore = create<WorkoutPlanStore>()(
       finishPlan: ({ date, minutes, kcal }) => {
         const active = get().active
         if (!active) return
-        useNutritionStore.getState().addExercise({
+        const sessionId = useNutritionStore.getState().addExercise({
           date,
           activity: active.plan.activity,
           name: exerciseLabel(active.plan.activity),
@@ -98,9 +116,17 @@ export const useWorkoutPlanStore = create<WorkoutPlanStore>()(
           moves: sessionMoves(active),
           planFormat: planFormat(active.plan),
         })
-        set({ active: null })
+        set({ active: null, weekly: markWeeklyDayDone(get().weekly, active.plan, sessionId) })
       },
       cancelPlan: () => set({ active: null }),
+      setWeeklyPlan: (weekly) => set({ weekly }),
+      openWeeklyDay: (date) => {
+        const weekly = get().weekly
+        const day = weekly?.days.find((d) => d.date === date)
+        if (!weekly || !day) return false
+        set({ draft: { ...day.plan, weeklyDay: { weeklyPlanId: weekly.id, date } } })
+        return true
+      },
     }),
     { name: WORKOUT_PLAN_STORE_KEY }
   )

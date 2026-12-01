@@ -48,3 +48,9 @@ export const settingsKind = fieldsKind('settings', useSettingsStore, [
 
 /** The in-progress Workout Plan with its ticked sets, and the plan being edited. */
 export const workoutPlanKind = fieldsKind('workout-plan', useWorkoutPlanStore, ['active', 'draft'])
+
+/**
+ * The user's one Weekly Plan. Its own record, so replacing it or marking a day
+ * done does not collide with ticks on the in-progress plan.
+ */
+export const weeklyPlanKind = fieldsKind('weekly-plan', useWorkoutPlanStore, ['weekly'])
