@@ -1,0 +1,178 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ExerciseEntry, WeeklyPlan } from '@/types'
+
+vi.mock('server-only', () => ({}))
+const generateContent = vi.hoisted(() => vi.fn())
+vi.mock('@google/genai', () => ({
+  GoogleGenAI: class {
+    models = { generateContent }
+  },
+}))
+vi.mock('@/lib/server-auth', () => ({ getCurrentUser: vi.fn() }))
+vi.mock('@/lib/coachData', () => ({ readCoachData: vi.fn() }))
+
+import { POST } from './route'
+import { getCurrentUser } from '@/lib/server-auth'
+import { readCoachData } from '@/lib/coachData'
+import { getMove } from '@/lib/moves'
+
+const MONDAY = '2026-12-07'
+const choices = { weekdays: [1, 3, 5], minutes: 30, equipment: 'bodyweight', level: 'beginner', goal: 'lose' }
+
+function request(body: unknown) {
+  return new Request('http://localhost/api/workouts/coach-plan', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
+}
+
+let userSeq = 0
+function signInAsNewUser() {
+  const id = `coach-user-${++userSeq}`
+  vi.mocked(getCurrentUser).mockResolvedValue({
+    id,
+    name: 'สมชาย ใจดี',
+    email: 'somchai@example.test',
+  } as Awaited<ReturnType<typeof getCurrentUser>>)
+  return id
+}
+
+/** A session whose free-text name could hold anything; the Coach must not see it. */
+const session: ExerciseEntry = {
+  id: 'sess-1',
+  date: '2026-12-05',
+  activity: 'other',
+  name: 'วิ่งไปซื้อข้าวมันไก่ 50 บาท',
+  minutes: 30,
+  kcal: 210,
+  createdAt: '2026-12-05T08:00:00Z',
+  moves: [{ moveId: 'bodyweight-squat', sets: 3, count: 12, restSeconds: 60 }],
+  effort: 'hard',
+}
+
+const answer = {
+  days: [
+    { date: '2026-12-07', moves: [
+      { moveId: 'knee-push-up', sets: 3, count: 12, restSeconds: 30 },
+      { moveId: 'superman', sets: 3, count: 12, restSeconds: 30 },
+      { moveId: 'prone-y-raise', sets: 3, count: 12, restSeconds: 30 },
+      { moveId: 'not-a-move', sets: 3, count: 12, restSeconds: 30 },
+    ] },
+  ],
+}
+
+describe('POST /api/workouts/coach-plan', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    process.env.GEMINI_API_KEY = 'test-key'
+    signInAsNewUser()
+    vi.mocked(readCoachData).mockResolvedValue({
+      profile: { age: 34, weightKg: 72, goal: 'lose' },
+      sessions: [session],
+    })
+    generateContent.mockResolvedValue({ text: JSON.stringify(answer) })
+  })
+
+  it('requires sign-in', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValueOnce(null)
+    const response = await POST(request({ choices, startDate: MONDAY }))
+    expect(response.status).toBe(401)
+    expect((await response.json()).error).toMatch(/[฀-๿]/)
+    expect(generateContent).not.toHaveBeenCalled()
+    expect(readCoachData).not.toHaveBeenCalled()
+  })
+
+  it('rejects choices the form cannot send', async () => {
+    for (const body of [
+      'not json',
+      {},
+      { choices, startDate: '7/12/2026' },
+      { choices: { ...choices, weekdays: [1] }, startDate: MONDAY },
+      { choices: { ...choices, weekdays: [0, 1, 2, 3, 4, 5, 6] }, startDate: MONDAY },
+      { choices: { ...choices, minutes: 120 }, startDate: MONDAY },
+      { choices: { ...choices, equipment: 'barbell' }, startDate: MONDAY },
+      { choices: { ...choices, goal: 'bulk' }, startDate: MONDAY },
+    ]) {
+      expect((await POST(request(body))).status, JSON.stringify(body)).toBe(400)
+    }
+    expect(generateContent).not.toHaveBeenCalled()
+  })
+
+  it('returns 503 when the Gemini key is not configured', async () => {
+    delete process.env.GEMINI_API_KEY
+    expect((await POST(request({ choices, startDate: MONDAY }))).status).toBe(503)
+    expect(generateContent).not.toHaveBeenCalled()
+  })
+
+  it('returns a checked Coach Weekly Plan from the same Gemini model as the food-photo reader', async () => {
+    const response = await POST(request({ choices, startDate: MONDAY }))
+    expect(response.status).toBe(200)
+    const { weekly } = (await response.json()) as { weekly: WeeklyPlan }
+    expect(weekly.source).toBe('coach')
+    expect(weekly.startDate).toBe(MONDAY)
+    expect(weekly.days.map((d) => d.date)).toEqual(['2026-12-07', '2026-12-09', '2026-12-11'])
+    const monday = weekly.days[0].plan.moves.map((m) => m.moveId).filter((id) => getMove(id)?.group !== 'stretch')
+    expect(monday).toEqual(['knee-push-up', 'superman', 'prone-y-raise'])
+    expect(generateContent).toHaveBeenCalledWith(expect.objectContaining({
+      model: 'gemini-3.5-flash-lite',
+      config: expect.objectContaining({ responseMimeType: 'application/json', responseJsonSchema: expect.any(Object) }),
+    }))
+    expect(readCoachData).toHaveBeenCalledWith(expect.stringMatching(/^coach-user-/), '2026-11-09')
+  })
+
+  it('sends the Coach only age, weight, goal, the choices, the Move library and recent sessions', async () => {
+    await POST(request({ choices, startDate: MONDAY }))
+    const payload = JSON.stringify(generateContent.mock.calls[0][0].contents)
+    // Allowed data is there.
+    expect(payload).toContain('bodyweight-squat')
+    expect(payload).toContain('2026-12-05')
+    expect(payload).toContain('hard')
+    expect(payload).toContain('72')
+    // No name, email, food or money.
+    for (const forbidden of ['สมชาย', 'somchai', '@example', 'ข้าวมันไก่', 'บาท', 'sess-1', 'kcal']) {
+      expect(payload, forbidden).not.toContain(forbidden)
+    }
+  })
+
+  it('still answers with a builder-made week when the AI answer is broken or empty', async () => {
+    for (const text of ['{"days": [', '', '{}']) {
+      signInAsNewUser()
+      generateContent.mockResolvedValueOnce({ text })
+      const response = await POST(request({ choices, startDate: MONDAY }))
+      expect(response.status).toBe(200)
+      const { weekly } = (await response.json()) as { weekly: WeeklyPlan }
+      expect(weekly.days).toHaveLength(3)
+      for (const day of weekly.days) expect(day.plan.moves.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('allows 5 Coach plans a day per user', async () => {
+    const statuses: number[] = []
+    for (let i = 0; i < 6; i++) statuses.push((await POST(request({ choices, startDate: MONDAY }))).status)
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 429])
+    expect(generateContent).toHaveBeenCalledTimes(5)
+
+    const limited = await POST(request({ choices, startDate: MONDAY }))
+    expect(limited.status).toBe(429)
+    expect((await limited.json()).error).toMatch(/[฀-๿]/)
+    expect(Number(limited.headers.get('Retry-After'))).toBeGreaterThan(0)
+
+    signInAsNewUser()
+    expect((await POST(request({ choices, startDate: MONDAY }))).status).toBe(200)
+  })
+
+  it('answers failures with a generic message and no internal details', async () => {
+    generateContent.mockRejectedValueOnce(new Error('network down at 10.0.0.7: API key test-key invalid'))
+    const failed = await POST(request({ choices, startDate: MONDAY }))
+    expect(failed.status).toBe(502)
+    const text = await failed.text()
+    expect(JSON.parse(text).error).toMatch(/[฀-๿]/)
+    for (const secret of ['network', '10.0.0.7', 'test-key', 'Error']) expect(text).not.toContain(secret)
+
+    vi.mocked(readCoachData).mockRejectedValueOnce(new Error('relation "user_records" does not exist'))
+    const dbFailed = await POST(request({ choices, startDate: MONDAY }))
+    expect(dbFailed.status).toBe(502)
+    expect(await dbFailed.text()).not.toContain('user_records')
+  })
+})

@@ -127,7 +127,12 @@ export const useWorkoutPlanStore = create<WorkoutPlanStore>()(
         const weekly = get().weekly
         const day = weekly?.days.find((d) => d.date === date)
         if (!weekly || !day) return false
-        set({ draft: { ...day.plan, weeklyDay: { weeklyPlanId: weekly.id, date } } })
+        set({
+          draft: {
+            ...day.plan,
+            weeklyDay: { weeklyPlanId: weekly.id, date, ...(weekly.source === 'coach' ? { byCoach: true } : {}) },
+          },
+        })
         return true
       },
     }),
