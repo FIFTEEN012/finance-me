@@ -1,5 +1,5 @@
 import type { BodyGoal, DailyActivity, ExerciseEntry, HealthProfile, Sex } from '@/types'
-import { addDays } from '@/lib/supplies'
+import { addDays } from '@/lib/dates'
 
 /**
  * Activities with their MET value (energy cost relative to resting),
@@ -62,6 +62,26 @@ export function weekMinutes(entries: ExerciseEntry[], date: string): number {
   const start = addDays(date, -weekday)
   const end = addDays(start, 6)
   return entries.reduce((sum, e) => (e.date >= start && e.date <= end ? sum + e.minutes : sum), 0)
+}
+
+/** Weekly exercise target before a profile exists (WHO minimum). */
+export const DEFAULT_WEEKLY_MINUTES = 150
+
+export interface WeeklyExercise {
+  minutes: number
+  target: number
+  reached: boolean
+}
+
+/** Workout Session minutes in the week containing `date`, against the weekly target. */
+export function weeklyExercise(
+  entries: ExerciseEntry[],
+  profile: HealthProfile | null,
+  date: string,
+): WeeklyExercise {
+  const minutes = weekMinutes(entries, date)
+  const target = profile ? recommend(profile).weeklyExerciseMinutes : DEFAULT_WEEKLY_MINUTES
+  return { minutes, target, reached: minutes >= target }
 }
 
 /** Extra water for sweat: about 500 ml per hour of exercise, in 50 ml steps. */

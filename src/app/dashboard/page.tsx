@@ -15,7 +15,7 @@ import { useBillSplitStore } from '@/store/useBillSplitStore'
 import { useBudgetStore } from '@/store/useBudgetStore'
 import { useCategoryStore } from '@/store/useCategoryStore'
 import { useGoalStore } from '@/store/useGoalStore'
-import { useQuickAddStore } from '@/store/useQuickAddStore'
+import { useQuickEntryStore } from '@/store/useQuickEntryStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { useTransactionStore } from '@/store/useTransactionStore'
 
@@ -121,7 +121,7 @@ export default function DashboardPage() {
   const { getCategoryById } = useCategoryStore()
   const { getBudgetsByMonth, getBudgetsByMonth: getBudgetsByMonthFn } = useBudgetStore()
   const paydayDate = useSettingsStore((state) => state.paydayDate)
-  const setQuickAddOpen = useQuickAddStore((state) => state.setOpen)
+  const setQuickEntryOpen = useQuickEntryStore((state) => state.setOpen)
 
   const now = new Date()
   const month = now.getMonth() + 1
@@ -384,7 +384,7 @@ export default function DashboardPage() {
       dailyQuest={dailyQuest}
       payday={payday}
       rewardBadges={rewardBadges}
-      onOpenQuickAdd={() => setQuickAddOpen(true)}
+      onOpenQuickEntry={() => setQuickEntryOpen(true)}
     />
   )
 }

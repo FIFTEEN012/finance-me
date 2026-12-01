@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { APP_SYNC_KINDS } from './appKinds'
 import { startAutoSync } from './autoSync'
 import { createSyncEngine, type SyncEngine, type SyncStatus, type SyncStorage } from './engine'
+import { clearRemovedFeatureStorage } from '@/lib/removedFeatures'
 
 /** The browser's engine, bound to the real stores. Created on first use. */
 let engine: SyncEngine | null = null
@@ -28,9 +29,12 @@ function browserStorage(): SyncStorage {
 
 export function getAppSyncEngine(): SyncEngine {
   if (!engine) {
+    const storage = browserStorage()
+    // Before the engine reads its queue: a removed feature's records must not linger there.
+    clearRemovedFeatureStorage(storage)
     engine = createSyncEngine({
       fetch: (input, init) => fetch(input, init),
-      storage: browserStorage(),
+      storage,
     })
     for (const adapter of APP_SYNC_KINDS) engine.register(adapter)
   }

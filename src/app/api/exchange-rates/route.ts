@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { getCurrentUser } from '@/lib/server-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,6 +47,10 @@ async function fetchYahooRate(pair: string, fallback: number): Promise<number> {
 }
 
 export async function GET() {
+  if (!(await getCurrentUser())) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
   const now = Date.now()
   if (cachedRates && now - cachedRates.timestamp < CACHE_TTL_MS) {
     return NextResponse.json({

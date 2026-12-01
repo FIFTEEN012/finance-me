@@ -29,7 +29,7 @@ interface DashboardForestBoardProps {
   dailyQuest: DailyQuestData
   payday: PaydayMiniData
   rewardBadges: RewardBadgeItem[]
-  onOpenQuickAdd: () => void
+  onOpenQuickEntry: () => void
 }
 
 export function DashboardForestBoard({
@@ -42,7 +42,7 @@ export function DashboardForestBoard({
   dailyQuest,
   payday,
   rewardBadges,
-  onOpenQuickAdd,
+  onOpenQuickEntry,
 }: DashboardForestBoardProps) {
   return (
     <div className="w-full font-quest-body">
@@ -66,7 +66,7 @@ export function DashboardForestBoard({
 
         <aside className="col-span-12 space-y-4 lg:col-span-4 lg:space-y-6">
           <LevelProgressCard progress={levelProgress} />
-          <DailyQuestCard quest={dailyQuest} onAction={dailyQuest.ctaHref ? undefined : onOpenQuickAdd} />
+          <DailyQuestCard quest={dailyQuest} onAction={dailyQuest.ctaHref ? undefined : onOpenQuickEntry} />
           <PaydayMiniCard payday={payday} />
           <RewardBadgeGrid badges={rewardBadges} />
         </aside>

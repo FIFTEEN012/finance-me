@@ -4,9 +4,11 @@ import { useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Choice } from '@/components/workouts/Choice'
 import { MOVE_LEVELS, TRAINING_FOCUSES, type MoveLevel, type TrainingFocus } from '@/lib/moves'
 import {
   BUILDER_EQUIPMENT,
+  BUILDER_LABEL,
   PLAN_GOALS,
   PLAN_LENGTHS,
   buildWorkoutPlan,
@@ -16,44 +18,6 @@ import {
 } from '@/lib/workoutBuilder'
 import { useNutritionStore } from '@/store/useNutritionStore'
 import { useWorkoutPlanStore } from '@/store/useWorkoutPlanStore'
-import { cn } from '@/lib/utils'
-
-function Choice<T extends string | number>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string
-  options: { value: T; label: string }[]
-  value: T | null
-  onChange: (v: T) => void
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5">
-      <span className="mr-1 w-full text-xs font-bold text-slate-500 sm:w-auto dark:text-slate-400">{label}</span>
-      {options.map((o) => {
-        const active = o.value === value
-        return (
-          <button
-            key={String(o.value)}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(o.value)}
-            className={cn(
-              'rounded-full border-2 px-3 py-1 text-xs font-bold transition-colors',
-              active
-                ? 'border-emerald-500 bg-emerald-500 text-white dark:border-emerald-500 dark:bg-emerald-600'
-                : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500/50',
-            )}
-          >
-            {o.label}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
 
 const LENGTH_OPTIONS = PLAN_LENGTHS.map((n) => ({ value: n as number, label: `${n} นาที` }))
 
@@ -84,7 +48,7 @@ export function WorkoutBuilder() {
     >
       <div>
         <h3 id="workout-builder-title" className="font-black text-slate-800 dark:text-slate-100">
-          จัดชุดให้
+          {BUILDER_LABEL}
         </h3>
         <p className="text-xs text-slate-500 dark:text-slate-400">
           วอร์มอัพ → 4–6 ท่า → คูลดาวน์ ตามเป้าหมายและเวลาที่มี

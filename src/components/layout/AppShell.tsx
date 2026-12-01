@@ -1,11 +1,13 @@
 'use client'
 
 import { useEffect } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { LOGIN_PATH, loginUrlFor } from '@/lib/signInGate'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { BottomNav } from './BottomNav'
-import { QuickAddTransaction } from '@/components/shared/QuickAddTransaction'
+import { QuickEntry, QuickEntryButton } from '@/components/quick-entry/QuickEntry'
+import { QuickEntryFoodDialog } from '@/components/quick-entry/QuickEntryFoodDialog'
 import { GlobalSearch } from '@/components/shared/GlobalSearch'
 import { OnboardingWizard } from '@/components/shared/OnboardingWizard'
 import { PwaRegister } from '@/components/shared/PwaRegister'
@@ -14,8 +16,7 @@ import { useBudgetAlert } from '@/hooks/useBudgetAlert'
 import { useRecurringTransactions } from '@/hooks/useRecurringTransactions'
 import { useHydrated } from '@/hooks/useHydrated'
 import { useOnboardingStore } from '@/store/useOnboardingStore'
-import { useInvestmentStore } from '@/store/useInvestmentStore'
-import { usePortfolioSnapshot } from '@/hooks/usePortfolioSnapshot'
+import { clearRemovedFeatureStorage } from '@/lib/removedFeatures'
 import { authClient } from '@/lib/auth-client'
 import { useRecordSync } from '@/lib/sync/appEngine'
 import { ensureLocalDataBelongsTo } from '@/lib/localOwner'
@@ -23,11 +24,29 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { cn } from '@/lib/utils'
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
+  // The login page stands alone: no navigation, no data, no sync.
+  if (pathname === LOGIN_PATH) return <>{children}</>
+  return <SignedInShell>{children}</SignedInShell>
+}
+
+/**
+ * The app itself, for signed-in users only. The proxy already sends signed-out
+ * visitors to the login page; this also covers a session that ends while the
+ * app is open, showing nothing until the user signs in again.
+ */
+function SignedInShell({ children }: { children: React.ReactNode }) {
   useBudgetAlert()
 
+  const router = useRouter()
   const { data: session, isPending } = authClient.useSession()
-  // Signed out, the local data is Guest Data and the app works on it as is.
-  // Signed in, the record sync (useRecordSync) claims it for the user first.
+  const signedIn = !!session?.user
+  useEffect(() => {
+    if (isPending || signedIn) return
+    router.replace(loginUrlFor(window.location.pathname + window.location.search))
+  }, [isPending, signedIn, router])
+  // The record sync (useRecordSync) claims Guest Data left in this browser
+  // for the user before anything else syncs.
   useEffect(() => {
     if (isPending) return
     const auth = useAuthStore.getState()
@@ -39,19 +58,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useRecurringTransactions(!isPending, !!session?.user)
   useRecordSync(session?.user?.id, ensureLocalDataBelongsTo)
 
-  const holdings = useInvestmentStore((state) => state.holdings)
-  const portfolioValue = holdings.reduce(
-    (sum, holding) => sum + holding.units * holding.currentPricePerUnit,
-    0
-  )
-
-  void portfolioValue
-  usePortfolioSnapshot()
+  // Removed features' data left in this browser.
+  useEffect(() => {
+    try {
+      clearRemovedFeatureStorage(localStorage)
+    } catch {
+      // storage unavailable: nothing to clear
+    }
+  }, [])
 
   const hydrated = useHydrated()
   const onboardingCompleted = useOnboardingStore((state) => state.completed)
   const pathname = usePathname()
   const isDashboard = pathname === '/dashboard'
+
+  if (!signedIn) {
+    return <div className="flex h-screen items-center justify-center bg-[var(--quest-background)]" aria-busy="true" />
+  }
 
   return (
     <div
@@ -72,7 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         <Topbar />
         <main
-          className="flex-1 overflow-y-auto px-4 py-6 pb-28 lg:px-8 lg:py-8 lg:pb-8"
+          className="flex-1 overflow-y-auto px-4 py-6 pb-28 lg:px-8 lg:py-8 lg:pb-28"
         >
           <div
             className="mx-auto w-full max-w-6xl"
@@ -96,11 +119,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <BottomNav />
+      <QuickEntryButton />
 
-      <QuickAddTransaction />
+      <QuickEntry />
+      <QuickEntryFoodDialog />
       <GlobalSearch />
-      {/* Signed out, the app works on Guest Data; signing in is offered in the Topbar. */}
-      {hydrated && !isPending && !onboardingCompleted && <OnboardingWizard />}
+      {hydrated && !onboardingCompleted && <OnboardingWizard />}
       <PwaRegister />
       <ThemeApplier />
     </div>

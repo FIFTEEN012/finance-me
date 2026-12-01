@@ -1,4 +1,5 @@
 import { SupplyItem, SupplyShape } from '@/types'
+import { addDays, daysBetween } from '@/lib/dates'
 
 /** The fixed list of Supply Shapes, in picker order. */
 export const SUPPLY_SHAPES: { value: SupplyShape; label: string }[] = [
@@ -39,23 +40,6 @@ export function supplyShape(item: SupplyItem): SupplyShape {
 function containsKeyword(name: string, word: string): boolean {
   if (!/^[a-z ]+$/.test(word)) return name.includes(word)
   return new RegExp(`(^|[^a-z])${word}(e?s)?($|[^a-z])`).test(name)
-}
-
-const DAY_MS =24 * 60 * 60 * 1000
-
-function toUtc(date: string): number {
-  const [year, month, day] = date.split('-').map(Number)
-  return Date.UTC(year, month - 1, day)
-}
-
-/** Whole calendar days from `from` to `to`, both YYYY-MM-DD. */
-export function daysBetween(from: string, to: string): number {
-  return Math.round((toUtc(to) - toUtc(from)) / DAY_MS)
-}
-
-export function addDays(date: string, days: number): string {
-  const d = new Date(toUtc(date) + days * DAY_MS)
-  return d.toISOString().slice(0, 10)
 }
 
 /** Items with the same name, ignoring case and extra spaces, count as one product. */

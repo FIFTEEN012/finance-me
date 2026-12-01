@@ -8,6 +8,7 @@ import {
   minutesOn,
   recommend,
   weekMinutes,
+  weeklyExercise,
 } from './fitness'
 import type { ExerciseEntry, HealthProfile } from '@/types'
 
@@ -59,6 +60,38 @@ describe('daily and weekly exercise totals', () => {
     expect(weekMinutes(entries, '2026-11-19')).toBe(105)
     expect(weekMinutes(entries, '2026-11-22')).toBe(105)
     expect(weekMinutes(entries, '2026-11-23')).toBe(60)
+  })
+})
+
+describe('weeklyExercise', () => {
+  const entries = [
+    ex('2026-11-16', 30, 200), // Monday
+    ex('2026-11-18', 45, 300),
+    ex('2026-11-22', 50, 350), // Sunday
+    ex('2026-11-15', 90, 700), // Sunday of the week before
+    ex('2026-11-23', 60, 500), // next Monday
+  ]
+
+  it('counts the minutes of the Monday-to-Sunday week against 150 minutes without a profile', () => {
+    expect(weeklyExercise(entries, null, '2026-11-18')).toEqual({ minutes: 125, target: 150, reached: false })
+  })
+
+  it('is reached at the target', () => {
+    expect(weeklyExercise([...entries, ex('2026-11-20', 25, 150)], null, '2026-11-22')).toEqual({
+      minutes: 150,
+      target: 150,
+      reached: true,
+    })
+  })
+
+  it('uses the weekly target of the health profile', () => {
+    expect(weeklyExercise(entries, { ...man, goal: 'lose' }, '2026-11-22').target).toBe(250)
+    expect(weeklyExercise(entries, { ...man, goal: 'maintain' }, '2026-11-22').target).toBe(150)
+    expect(weeklyExercise(entries, { ...man, goal: 'gain' }, '2026-11-22').target).toBe(150)
+  })
+
+  it('starts again at zero on a new week', () => {
+    expect(weeklyExercise(entries.slice(0, 4), null, '2026-11-23')).toEqual({ minutes: 0, target: 150, reached: false })
   })
 })
 

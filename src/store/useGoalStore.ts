@@ -13,8 +13,6 @@ interface GoalStore {
   deleteGoal: (id: string) => void
   /** Returns array of milestone percentages newly crossed (e.g. [50, 75]) */
   addSaving: (id: string, amount: number) => number[]
-  /** Sync all linkedPortfolio goals with the current portfolio value. Returns map of goalId → newly crossed milestones */
-  syncPortfolioGoals: (portfolioValueTHB: number) => Record<string, number[]>
   replaceGoals: (goals: Goal[]) => void
 }
 
@@ -64,38 +62,6 @@ export const useGoalStore = create<GoalStore>()(
         }))
 
         return newlyReached
-      },
-      syncPortfolioGoals: (portfolioValueTHB) => {
-        const linked = get().goals.filter((g) => g.linkedPortfolio)
-        if (linked.length === 0) return {}
-
-        const results: Record<string, number[]> = {}
-
-        set((s) => ({
-          goals: s.goals.map((g) => {
-            if (!g.linkedPortfolio) return g
-
-            const prevPct    = g.targetAmount > 0 ? (g.savedAmount / g.targetAmount) * 100 : 0
-            const newPct     = g.targetAmount > 0 ? (portfolioValueTHB / g.targetAmount) * 100 : 0
-            const celebrated = g.milestonesCelebrated ?? []
-            const newlyReached = MILESTONES.filter(
-              (m) => prevPct < m && newPct >= m && !celebrated.includes(m)
-            )
-
-            results[g.id] = newlyReached
-
-            const savedAmount = Math.round(portfolioValueTHB)
-            if (savedAmount === g.savedAmount && newlyReached.length === 0) return g
-
-            return {
-              ...g,
-              savedAmount,
-              milestonesCelebrated: [...celebrated, ...newlyReached],
-            }
-          }),
-        }))
-
-        return results
       },
     }),
     { name: 'finance-goals' }

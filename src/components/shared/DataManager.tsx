@@ -59,7 +59,7 @@ export function DataManager() {
 
       const stats = countItems(pendingData.stores)
       toast.success(
-        `นำเข้าข้อมูลสำเร็จ — ${stats.transactions} ธุรกรรม · ${stats.goals} เป้าหมาย · ${stats.investments} หลักทรัพย์ · ${stats.debts} หนี้สิน`,
+        `นำเข้าข้อมูลสำเร็จ — ${stats.transactions} ธุรกรรม · ${stats.goals} เป้าหมาย · ${stats.debts} หนี้สิน`,
         { duration: 5000 }
       )
       setConfirmOpen(false)
@@ -132,7 +132,6 @@ export function DataManager() {
                 {[
                   { label: 'ธุรกรรม',        value: stats.transactions },
                   { label: 'เป้าหมายการออม', value: stats.goals },
-                  { label: 'หลักทรัพย์',     value: stats.investments },
                   { label: 'หนี้สิน',         value: stats.debts },
                   { label: 'รายการประจำ',    value: stats.recurrings },
                   { label: 'ของใช้',         value: stats.supplies },

@@ -26,6 +26,9 @@ export const PLAN_GOALS: { value: PlanGoal; label: string }[] = [
 /** Minutes the builder offers. */
 export const PLAN_LENGTHS = [15, 30, 45] as const
 
+/** What the rule-based builder is called everywhere in the UI (GLOSSARY: Plan Builder). */
+export const BUILDER_LABEL = 'ตัวช่วยจัดชุด'
+
 /** What the user has to train with: nothing (bodyweight only), or dumbbells too. */
 export type BuilderEquipment = Equipment
 

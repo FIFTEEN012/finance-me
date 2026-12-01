@@ -6,12 +6,11 @@ import { useDebtStore } from '@/store/useDebtStore'
 import { useNutritionStore } from '@/store/useNutritionStore'
 import { arrayKind } from './kinds'
 import { healthProfileKind } from './healthProfileKind'
-import { useInvestmentStore } from '@/store/useInvestmentStore'
 import { useMonthlyExpenseStore } from '@/store/useMonthlyExpenseStore'
-import { investmentKinds, monthlyExpenseKinds } from './investmentKinds'
+import { monthlyExpenseKinds } from './monthlyExpenseKinds'
 import { useRecurringStore } from '@/store/useRecurringStore'
 import { useBillSplitStore } from '@/store/useBillSplitStore'
-import { settingsKind, workoutPlanKind } from './settingsKinds'
+import { settingsKind, weeklyPlanKind, workoutPlanKind } from './settingsKinds'
 import { OLDEST_EDITED_AT, type SyncKindAdapter } from './engine'
 import { useTransactionStore } from '@/store/useTransactionStore'
 import { isRecurringOccurrence } from '@/lib/recurring'
@@ -41,10 +40,10 @@ export const APP_SYNC_KINDS: SyncKindAdapter[] = [
   arrayKind({ kind: 'water-entry', store: useNutritionStore, field: 'water' }),
   arrayKind({ kind: 'workout-session', store: useNutritionStore, field: 'exercise' }),
   healthProfileKind,
-  ...investmentKinds(useInvestmentStore),
   ...monthlyExpenseKinds(useMonthlyExpenseStore),
   arrayKind({ kind: 'recurring-rule', store: useRecurringStore, field: 'recurrings' }),
   arrayKind({ kind: 'bill-split', store: useBillSplitStore, field: 'splits' }),
   settingsKind,
   workoutPlanKind,
+  weeklyPlanKind,
 ]

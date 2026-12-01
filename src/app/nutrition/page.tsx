@@ -31,21 +31,20 @@ import { ExerciseInput, FoodInput, ProfileInput, useNutritionStore } from '@/sto
 import { useTransactionStore } from '@/store/useTransactionStore'
 import { useCategoryStore } from '@/store/useCategoryStore'
 import { savePhotoDraft } from '@/lib/photoDraftExpense'
+import { effortLabel } from '@/lib/effortRating'
 import { DEFAULT_FOOD_CATEGORY_ID, foodCategories } from '@/lib/foodCategory'
 import { formatCurrency } from '@/lib/utils'
 import { todayKey } from '@/lib/recurring'
-import { addDays } from '@/lib/supplies'
+import { addDays } from '@/lib/dates'
 import { MEALS, averageOfLogged, expenseBadgeLabel, foodForExpense, formatMl, kcalByMeal, kcalOn, macrosOn, progress, waterBottle, waterOn } from '@/lib/nutrition'
 import { FillGauge } from '@/components/shared/FillGauge'
-import { FALLBACK_WEIGHT_KG, burnedOn, exerciseWater, minutesOn, recommend, weekMinutes } from '@/lib/fitness'
+import { FALLBACK_WEIGHT_KG, burnedOn, exerciseWater, minutesOn, recommend, weeklyExercise } from '@/lib/fitness'
 import { ExerciseEntry, FoodEntry } from '@/types'
 import { cn } from '@/lib/utils'
 
 const QUICK_WATER = [250, 500]
 /** One tap on the Water Bottle logs this much. */
 const TAP_WATER = 250
-/** Weekly exercise target before a profile exists (WHO minimum). */
-const DEFAULT_WEEKLY_MINUTES = 150
 
 function formatDayLabel(date: string, today: string): string {
   if (date === today) return 'วันนี้'
@@ -106,7 +105,6 @@ export default function NutritionPage() {
   const [profileOpen, setProfileOpen] = useState(false)
 
   const rec = profile ? recommend(profile) : null
-  const weeklyTarget = rec?.weeklyExerciseMinutes ?? DEFAULT_WEEKLY_MINUTES
   const sessionTarget = rec?.minutesPerSession ?? 30
 
   // Exercise raises the day's calorie and water targets.
@@ -123,7 +121,7 @@ export default function NutritionPage() {
   const kcalLeft = calorieTarget - eaten
   const waterLeft = waterTarget - drank
   const bottle = waterBottle(drank, waterTarget)
-  const weekMins = weekMinutes(exercise, date)
+  const { minutes: weekMins, target: weeklyTarget } = weeklyExercise(exercise, profile, date)
 
   const dayFood = useMemo(
     () => food.filter((e) => e.date === date).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
@@ -412,6 +410,11 @@ export default function NutritionPage() {
                 <div className="flex items-center gap-2">
                 <p className="flex-1 min-w-0 text-sm text-slate-800 dark:text-slate-100 break-words">
                   {e.name} <span className="text-slate-500 dark:text-slate-400">· {e.minutes} นาที</span>
+                  {e.effort && (
+                    <span className="ml-1.5 inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                      ความหนัก: {effortLabel(e.effort)}
+                    </span>
+                  )}
                 </p>
                 <p className="text-sm num tabular-nums text-slate-500 dark:text-slate-400">{n(e.kcal)} kcal</p>
                 <Button variant="ghost" size="icon" aria-label={`แก้ไข ${e.name}`} onClick={() => { setEditingExercise(e); setExerciseOpen(true) }}>

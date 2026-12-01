@@ -1,5 +1,7 @@
 export type TransactionType = 'INCOME' | 'EXPENSE' | 'TRANSFER'
 
+// investment_buy/investment_sell are kept only so old transactions still load and
+// sync; nothing creates them now (the investment feature was removed, #41).
 export type TransferKind = 'investment_buy' | 'investment_sell' | 'internal_transfer'
 
 export interface Category {
@@ -21,7 +23,6 @@ export interface Transaction {
   description: string
   note?: string
   tags?: string[]
-  linkedInvestmentOrderId?: string
   transferKind?: TransferKind
   date: string
   createdAt: string
@@ -62,8 +63,6 @@ export interface Goal {
   color: string
   createdAt: string
   milestonesCelebrated?: number[]  // percentages already celebrated e.g. [25, 50]
-  /** If true, savedAmount auto-syncs from investment portfolio value (THB) */
-  linkedPortfolio?: boolean
 }
 
 export interface NetWorthSnapshot {
@@ -151,7 +150,12 @@ export interface ExerciseEntry {
   moves?: SessionMove[]
   /** Format of the Workout Plan this session was done from; absent for a quick log or an older session. */
   planFormat?: PlanFormat
+  /** How hard the session felt; optional, absent when skipped or on an older session. */
+  effort?: EffortRating
 }
+
+/** Effort Rating (ความหนัก): how hard a finished Workout Session felt. */
+export type EffortRating = 'easy' | 'right' | 'hard'
 
 /** One Move as done in a Workout Session. */
 export interface SessionMove {
@@ -168,6 +172,12 @@ export interface PlanMove {
   sets: number
   count: number
   restSeconds: number
+  /**
+   * Set when the Coach changed this Move's sets or reps/seconds from an
+   * Effort Rating: the values it changed from, which the plan editor can put
+   * back. Absent on every other Move and on plans made before it existed.
+   */
+  previous?: { sets: number; count: number }
 }
 
 /**
@@ -183,11 +193,63 @@ export interface WorkoutPlan {
   moves: PlanMove[]
   /** Absent on plans saved before formats existed: read as 'straight'. */
   format?: PlanFormat
+  /** Set when the plan is a day of a Weekly Plan: finishing it marks that day done. */
+  weeklyDay?: WeeklyDayRef
+}
+
+/** Which day of which Weekly Plan a Workout Plan belongs to. */
+export interface WeeklyDayRef {
+  weeklyPlanId: string
+  date: string      // YYYY-MM-DD
+  /** True when the Coach drafted the Weekly Plan: the plan editor then shows the medical notice (ADR-0004). */
+  byCoach?: true
+}
+
+/** What the user chose when planning a week. */
+export interface WeeklyPlanChoices {
+  /** Days of the week to train, 0 = Sunday … 6 = Saturday (2–6 of them). */
+  weekdays: number[]
+  /** Minutes per session; no day's plan takes longer. */
+  minutes: number
+  equipment: 'bodyweight' | 'dumbbell'
+  level: 'beginner' | 'intermediate'
+  goal: BodyGoal | 'stretch'
+}
+
+/** One training day of a Weekly Plan. */
+export interface WeeklyPlanDay {
+  date: string      // YYYY-MM-DD
+  /** Body part the day trains; absent when the plan does not follow one (stretching, or a Coach plan). */
+  focus?: 'full' | 'upper' | 'lower' | 'core' | 'cardio'
+  plan: WorkoutPlan
+  /** The Workout Session that did this day; absent = not done yet. */
+  sessionId?: string
+}
+
+/**
+ * The Workout Plans for the 7 days from `startDate`, one per training day
+ * (GLOSSARY: Weekly Plan). At most one per user.
+ */
+export interface WeeklyPlan {
+  id: string
+  startDate: string // YYYY-MM-DD, the first of its 7 days
+  choices: WeeklyPlanChoices
+  /** Who drafted it: the rule-based builder, or the Coach (#47). */
+  source: 'builder' | 'coach'
+  days: WeeklyPlanDay[]
+  createdAt: string
 }
 
 export type Sex = 'male' | 'female'
 export type DailyActivity = 'sedentary' | 'light' | 'active' | 'very_active'
 export type BodyGoal = 'lose' | 'maintain' | 'gain'
+
+/** The only health-profile facts the Coach may see (spec #39 story 26). */
+export interface CoachProfile {
+  age?: number
+  weightKg?: number
+  goal?: BodyGoal
+}
 
 export interface HealthProfile {
   sex: Sex
@@ -197,39 +259,6 @@ export interface HealthProfile {
   activity: DailyActivity
   goal: BodyGoal
   updatedAt: string
-}
-
-export type AssetClass = 'stock' | 'mutual_fund' | 'etf' | 'crypto' | 'bond' | 'other'
-
-export interface PortfolioSnapshot {
-  date: string         // YYYY-MM-DD
-  totalValueTHB: number
-  totalCostTHB: number
-}
-
-export interface DividendRecord {
-  id: string
-  holdingId: string
-  amountPerUnit: number
-  totalAmount: number
-  date: string         // YYYY-MM-DD
-  note?: string
-  createdAt: string
-}
-
-export interface InvestmentOrder {
-  id: string
-  holdingId: string
-  transactionId: string
-  feeTransactionId?: string
-  type: 'BUY'
-  units: number
-  pricePerUnit: number
-  fee: number
-  currency: string
-  date: string
-  note?: string
-  createdAt: string
 }
 
 /** Monthly lump-sum expense record per category — for tracking variable monthly spending */
@@ -317,17 +346,3 @@ export interface Subscription {
   createdAt: string
 }
 
-export interface InvestmentHolding {
-  id: string
-  name: string           // ชื่อหลักทรัพย์
-  ticker?: string        // ตัวย่อ เช่น PTT, BTC
-  assetClass: AssetClass
-  units: number          // จำนวนหน่วย/หุ้น
-  currency: string      // สกุลเงิน เช่น 'THB', 'USD', 'SGD'
-  avgCostPerUnit: number // ราคาต้นทุนเฉลี่ยต่อหน่วย (ในสกุลเงินที่เลือก)
-  currentPricePerUnit: number  // ราคาปัจจุบันต่อหน่วย (ในสกุลเงินที่เลือก)
-  color: string
-  note?: string
-  lastPriceUpdate: string  // ISO date
-  createdAt: string
-}

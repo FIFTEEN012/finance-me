@@ -2,6 +2,12 @@
 
 A personal finance app that also tracks everyday health (food, water, exercise) and household supplies, so money and wellbeing can be read together.
 
+## Recording money
+
+**Quick Entry** (บันทึกด่วน):
+Recording an expense or income by picking a category, typing the amount and saving; the date is today unless changed and the description is the category's name unless a note is added.
+_Avoid_: Quick add (ambiguous), Sentence Entry (removed)
+
 ## Food and money
 
 **Food Entry** (รายการอาหาร):
@@ -47,6 +53,22 @@ _Avoid_: Activity
 The Moves, sets, reps and rest intended for a session, built for the user or by hand; finishing it logs a Workout Session.
 _Avoid_: Routine, program
 
+**Weekly Plan** (แผนรายสัปดาห์):
+The Workout Plans for the days of the week the user chose to train, one per training day. A user has at most one Weekly Plan at a time; on a training day its Workout Plan is offered for review before starting.
+_Avoid_: Program, schedule
+
+**Coach** (โค้ช):
+The AI that drafts a Weekly Plan from the user's goal, available days, time, equipment, level and recent Workout Sessions. It only chooses Moves from the library and their sets, reps and rest; it never writes how to do a Move.
+_Avoid_: Trainer, assistant
+
+**Plan Builder** (ตัวช่วยจัดชุด):
+The rule-based helper that makes a Workout Plan or a Weekly Plan from the user's choices without AI, and stands in whenever the Coach cannot.
+_Avoid_: Generator, auto-plan, helper
+
+**Effort Rating** (ความหนัก):
+How hard a finished Workout Session felt: easy, right or hard. Optional; the Coach uses it to make the next Weekly Plan harder or easier.
+_Avoid_: RPE, difficulty
+
 ## Supplies
 
 **Supply** (ของใช้):
@@ -72,8 +94,11 @@ Everything the user records about their money, health and supplies, plus their o
 **Device Preference** (ค่าของเครื่อง):
 A choice that applies only to the device it was made on, such as dashboard layout or onboarding progress. It never follows the user to another device.
 
+**Sign-in** (เข้าสู่ระบบ):
+Required before anything in the app can be seen or used; there is no trying it out signed out.
+
 **Guest Data** (ข้อมูลก่อนเข้าสู่ระบบ):
-User Data recorded before signing in. It becomes the user's own User Data once, at their first sign-in on that device.
+User Data left in a browser from before Sign-in was required. It becomes the user's own User Data once, at their first sign-in on that device; no new Guest Data can be recorded.
 
 **Reset** (รีเซ็ตข้อมูล):
 Erasing all of a user's User Data on every device, returning categories to their defaults. Device Preferences are kept.
