@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MOVES } from './moves'
-import { checklistSections, planFormat, planFromSession, planMinutes } from './workoutPlan'
+import { checklistSections, effortChange, planFormat, planFromSession, planMinutes, withPreviousValues } from './workoutPlan'
 import type { ExerciseEntry, WorkoutPlan } from '@/types'
 
 const repsMove = MOVES.find((m) => m.countMode === 'reps')!
@@ -153,5 +153,23 @@ describe('planMinutes for a circuit', () => {
     // push-up 3 × (45 + 90) = 405 s + plank 120 s = 525 s; circuit −90 s = 435 s → 8 min; straight −30 s = 495 s → 9 min
     expect(planMinutes(plan)).toBe(8)
     expect(planMinutes({ ...plan, format: 'straight' })).toBe(9)
+  })
+})
+
+describe('Coach Effort Rating changes', () => {
+  const base = { moveId: 'bodyweight-squat', sets: 3, count: 14, restSeconds: 60 }
+
+  it('reads which way a Move was changed from its previous values', () => {
+    expect(effortChange({ ...base, previous: { sets: 3, count: 12 } })).toBe('up')
+    expect(effortChange({ ...base, sets: 4, previous: { sets: 3, count: 14 } })).toBe('up')
+    expect(effortChange({ ...base, count: 10, previous: { sets: 3, count: 12 } })).toBe('down')
+    expect(effortChange({ ...base, sets: 2, count: 16, previous: { sets: 3, count: 12 } })).toBeNull()
+    expect(effortChange(base)).toBeNull()
+  })
+
+  it('puts the previous values back and forgets them', () => {
+    expect(withPreviousValues({ ...base, previous: { sets: 2, count: 10 } }))
+      .toEqual({ moveId: 'bodyweight-squat', sets: 2, count: 10, restSeconds: 60 })
+    expect(withPreviousValues(base)).toBe(base)
   })
 })

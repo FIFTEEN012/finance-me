@@ -7,6 +7,28 @@ export function planMoveFor(move: Move): PlanMove {
   return { moveId: move.id, sets, count, restSeconds }
 }
 
+/**
+ * Which way the Coach changed a Move from its previous values: 'up' when
+ * neither sets nor reps/seconds went down and one went up, 'down' the other
+ * way round, null when the Move has no previous values or changed both ways.
+ */
+export function effortChange(pm: PlanMove): 'up' | 'down' | null {
+  const p = pm.previous
+  if (!p) return null
+  const ds = pm.sets - p.sets
+  const dc = pm.count - p.count
+  if (ds >= 0 && dc >= 0 && ds + dc > 0) return 'up'
+  if (ds <= 0 && dc <= 0 && ds + dc < 0) return 'down'
+  return null
+}
+
+/** The Move with its previous values put back (undoing the Coach's Effort Rating change); unchanged when it has none. */
+export function withPreviousValues(pm: PlanMove): PlanMove {
+  if (!pm.previous) return pm
+  const { previous, ...rest } = pm
+  return { ...rest, sets: previous.sets, count: previous.count }
+}
+
 /** Rough time one rep takes, used to turn reps into minutes. */
 export const SECONDS_PER_REP = 3
 

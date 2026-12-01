@@ -1,4 +1,4 @@
-import type { ExerciseEntry, PlanMove, WeeklyPlan, WeeklyPlanChoices, WeeklyPlanDay, WorkoutPlan } from '@/types'
+import type { EffortRating, ExerciseEntry, PlanMove, WeeklyPlan, WeeklyPlanChoices, WeeklyPlanDay, WorkoutPlan } from '@/types'
 import {
   FOCUS_GROUPS,
   coolDownMoves,
@@ -12,7 +12,7 @@ import {
 } from '@/lib/moves'
 import { addDays } from '@/lib/supplies'
 import { MAX_MAIN_MOVES, buildWorkoutPlan } from '@/lib/workoutBuilder'
-import { planMoveFor } from '@/lib/workoutPlan'
+import { effortChange, planMoveFor } from '@/lib/workoutPlan'
 import { WEEK_LENGTH, fitPlanToMinutes, weekdayOf } from '@/lib/weeklyPlan'
 
 interface Range {
@@ -70,18 +70,95 @@ function clampInt(value: unknown, range: Range, fallback: number): number {
   return Math.min(range.max, Math.max(range.min, n))
 }
 
-/** One Move of the AI's answer as a plan Move with safe numbers, or null when it is not a Move the plan may use. */
-function checkedMove(raw: unknown, allowed: Set<string>): PlanMove | null {
+/**
+ * The most an Effort Rating may change a Move in one step, whatever the AI
+ * proposes: sets by 1, and reps or seconds per set by these amounts.
+ */
+export const EFFORT_STEP = { sets: 1, reps: 2, seconds: 5 }
+
+/** An Effort Rating and the sets and reps/seconds it rated. */
+interface EffortBasis {
+  effort: EffortRating
+  sets: number
+  count: number
+}
+
+/**
+ * The Effort Rating that applies to a Move, and the values it is measured
+ * from. Unrated Workout Sessions are skipped. The latest rated session that
+ * included the Move counts, with the sets and reps/seconds done then; when no
+ * rated session included it, the latest rated session overall counts (how
+ * the user felt about training lately), measured from the Move's recommended
+ * values. Null when no recent session is rated. `ratedLatestFirst` holds the
+ * rated sessions, latest first.
+ */
+function effortBasis(move: Move, ratedLatestFirst: ExerciseEntry[]): EffortBasis | null {
+  for (const s of ratedLatestFirst) {
+    const done = s.moves?.find((m) => m.moveId === move.id)
+    if (done) return { effort: s.effort!, sets: done.sets, count: done.count }
+  }
+  const latest = ratedLatestFirst[0]
+  return latest ? { effort: latest.effort!, sets: move.recommended.sets, count: move.recommended.count } : null
+}
+
+/**
+ * The Effort Rating rule of the plan checker. From the basis values (held in
+ * the safe ranges): after "right" the Move keeps them; after "easy" its sets and
+ * reps/seconds may only go up, after "hard" only down, each by at most
+ * EFFORT_STEP and within COACH_LIMITS, taking the AI's numbers where they fall
+ * inside that. If the AI made no change in the right direction, reps/seconds
+ * move one step (sets when reps/seconds are at their limit). A changed Move
+ * keeps the basis values as `previous`.
+ */
+function adjustForEffort(m: PlanMove, basis: EffortBasis, move: Move): PlanMove {
+  const seconds = move.countMode === 'seconds'
+  const countRange = seconds ? COACH_LIMITS.seconds : COACH_LIMITS.reps
+  const countStep = seconds ? EFFORT_STEP.seconds : EFFORT_STEP.reps
+  const ref = { sets: clampInt(basis.sets, COACH_LIMITS.sets, 1), count: clampInt(basis.count, countRange, countRange.min) }
+  if (basis.effort === 'right') return { ...m, sets: ref.sets, count: ref.count }
+  const dir = basis.effort === 'easy' ? 1 : -1
+  /** `value` held between `from` and one step from it in the rating's direction, inside `range`. */
+  const within = (value: number, from: number, step: number, range: Range) => {
+    const far = Math.min(range.max, Math.max(range.min, from + dir * step))
+    const [lo, hi] = [Math.min(from, far), Math.max(from, far)]
+    return Math.min(hi, Math.max(lo, value))
+  }
+  let sets = within(m.sets, ref.sets, EFFORT_STEP.sets, COACH_LIMITS.sets)
+  let count = within(m.count, ref.count, countStep, countRange)
+  if (sets === ref.sets && count === ref.count) {
+    count = within(ref.count + dir * countStep, ref.count, countStep, countRange)
+    if (count === ref.count) sets = within(ref.sets + dir, ref.sets, EFFORT_STEP.sets, COACH_LIMITS.sets)
+  }
+  if (sets === ref.sets && count === ref.count) return { ...m, sets, count }
+  return { ...m, sets, count, previous: ref }
+}
+
+/**
+ * One Move of the AI's answer as a plan Move with safe numbers, adjusted for
+ * the Effort Rating that applies to it, or null when it is not a Move the
+ * plan may use.
+ */
+function checkedMove(raw: unknown, allowed: Set<string>, ratedLatestFirst: ExerciseEntry[]): PlanMove | null {
   const { moveId, sets, count, restSeconds } = (raw ?? {}) as Record<string, unknown>
   if (typeof moveId !== 'string' || !allowed.has(moveId)) return null
   const move = getMove(moveId)!
   const countRange = move.countMode === 'seconds' ? COACH_LIMITS.seconds : COACH_LIMITS.reps
-  return {
+  const checked: PlanMove = {
     moveId,
     sets: clampInt(sets, COACH_LIMITS.sets, move.recommended.sets),
     count: clampInt(count, countRange, move.recommended.count),
     restSeconds: clampInt(restSeconds, COACH_LIMITS.restSeconds, move.recommended.restSeconds),
   }
+  const basis = effortBasis(move, ratedLatestFirst)
+  return basis ? adjustForEffort(checked, basis, move) : checked
+}
+
+/** The Move without `previous` when fitting the time left it no clear change up or down. */
+function withClearChange(m: PlanMove): PlanMove {
+  if (!m.previous || effortChange(m)) return m
+  const rest = { ...m }
+  delete rest.previous
+  return rest
 }
 
 /** The body parts a list of Moves trains. */
@@ -124,10 +201,17 @@ function frameFor(choices: WeeklyPlanChoices): Frame {
  * Moves are dropped from the end to fit the time; only when that leaves too
  * few, every Move's sets are capped lower instead.
  */
-function coachDay(rawMoves: unknown[], frame: Frame, blocked: Set<MoveGroup>, base: WorkoutPlan, minutes: number): WorkoutPlan | null {
+function coachDay(
+  rawMoves: unknown[],
+  frame: Frame,
+  blocked: Set<MoveGroup>,
+  base: WorkoutPlan,
+  minutes: number,
+  ratedLatestFirst: ExerciseEntry[],
+): WorkoutPlan | null {
   const main: PlanMove[] = []
   for (const raw of rawMoves) {
-    const m = checkedMove(raw, frame.allowed)
+    const m = checkedMove(raw, frame.allowed, ratedLatestFirst)
     if (!m || main.some((x) => x.moveId === m.moveId)) continue
     if (blocked.has(getMove(m.moveId)!.group)) continue
     main.push(m)
@@ -136,7 +220,7 @@ function coachDay(rawMoves: unknown[], frame: Frame, blocked: Set<MoveGroup>, ba
   if (main.length < MIN_COACH_MOVES) return null
   const frameSize = frame.warmUp.length + frame.coolDown.length
   for (let cap = Math.max(...main.map((m) => m.sets)); cap >= 1; cap--) {
-    const capped = main.map((m) => ({ ...m, sets: Math.min(m.sets, cap) }))
+    const capped = main.map((m) => withClearChange({ ...m, sets: Math.min(m.sets, cap) }))
     const plan = fitPlanToMinutes(
       { activity: base.activity, format: base.format, moves: [...frame.warmUp, ...capped, ...frame.coolDown] },
       minutes,
@@ -183,6 +267,9 @@ export function checkCoachPlan(
   const addTrained = (date: string, moveIds: string[]) =>
     trainedOn.set(date, new Set([...(trainedOn.get(date) ?? []), ...bodyParts(moveIds)]))
   for (const s of recentSessions) addTrained(s.date, (s.moves ?? []).map((m) => m.moveId))
+  const ratedLatestFirst = recentSessions
+    .filter((s) => s.effort)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
 
   const days: WeeklyPlanDay[] = []
   let lastFill: TrainingFocus | null = null
@@ -190,7 +277,7 @@ export function checkCoachPlan(
     const date = addDays(startDate, i)
     if (!choices.weekdays.includes(weekdayOf(date))) continue
     const blocked = trainedOn.get(addDays(date, -1)) ?? new Set<MoveGroup>()
-    const coached = coachDay(answer.get(date) ?? [], frame, blocked, base, choices.minutes)
+    const coached = coachDay(answer.get(date) ?? [], frame, blocked, base, choices.minutes, ratedLatestFirst)
     let day: WeeklyPlanDay
     if (coached) {
       day = { date, plan: coached }
