@@ -172,6 +172,12 @@ export interface PlanMove {
   sets: number
   count: number
   restSeconds: number
+  /**
+   * Set when the Coach changed this Move's sets or reps/seconds from an
+   * Effort Rating: the values it changed from, which the plan editor can put
+   * back. Absent on every other Move and on plans made before it existed.
+   */
+  previous?: { sets: number; count: number }
 }
 
 /**

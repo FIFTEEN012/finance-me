@@ -1,12 +1,12 @@
 'use client'
 
-import { ArrowDown, ArrowUp, ClipboardList, Play, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ClipboardList, Play, Sparkles, Trash2, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { MedicalNotice } from '@/components/workouts/MoveDetail'
 import { EXERCISES } from '@/lib/fitness'
 import { getMove } from '@/lib/moves'
-import { DEFAULT_PLAN_ACTIVITY, planFormat, planMinutes } from '@/lib/workoutPlan'
+import { DEFAULT_PLAN_ACTIVITY, effortChange, planFormat, planMinutes, withPreviousValues } from '@/lib/workoutPlan'
 import { useWorkoutPlanStore } from '@/store/useWorkoutPlanStore'
 import type { PlanMove, WorkoutPlan } from '@/types'
 
@@ -16,6 +16,42 @@ function clampInt(value: string, min: number, max: number): number {
   const n = Math.round(Number(value))
   if (!Number.isFinite(n)) return min
   return Math.min(max, Math.max(min, n))
+}
+
+/**
+ * The Coach's Effort Rating change to a Move: a badge such as "↑ จาก 3×12"
+ * and a button that puts the previous sets and reps/seconds back.
+ */
+function EffortChangeRow({ pm, name, onUndo }: { pm: PlanMove; name: string; onUndo: () => void }) {
+  if (!pm.previous) return null
+  const change = effortChange(pm)
+  const arrow = change === 'up' ? '↑ ' : change === 'down' ? '↓ ' : ''
+  const from = `${pm.previous.sets}×${pm.previous.count}`
+  const tone =
+    change === 'down'
+      ? 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/40 dark:bg-sky-500/10 dark:text-sky-200'
+      : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-200'
+  const why = change === 'up' ? 'เพิ่มขึ้นเพราะครั้งก่อนรู้สึกง่าย' : change === 'down' ? 'ลดลงเพราะครั้งก่อนรู้สึกหนัก' : 'Coach ปรับจากความหนักครั้งก่อน'
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span
+        className={`num inline-flex items-center rounded-full border-2 px-2.5 py-0.5 text-xs font-bold tabular-nums ${tone}`}
+        title={why}
+      >
+        {arrow}จาก {from}
+        <span className="sr-only"> ({why})</span>
+      </span>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-7 gap-1 px-2 text-xs text-slate-600 dark:text-slate-300"
+        aria-label={`คืนค่าเดิมของ ${name} (${from})`}
+        onClick={onUndo}
+      >
+        <Undo2 className="h-3.5 w-3.5" aria-hidden /> คืนค่าเดิม
+      </Button>
+    </div>
+  )
 }
 
 /** Edits the draft Workout Plan: change sets, reps/seconds and rest, remove or reorder Moves, straight sets or circuit, then start. */
@@ -36,6 +72,7 @@ export function PlanEditor({ hasActive }: { hasActive: boolean }) {
   const update = (next: Partial<WorkoutPlan>) => setDraft({ ...draft, ...next })
   const updateMove = (i: number, patch: Partial<PlanMove>) =>
     update({ moves: draft.moves.map((m, j) => (j === i ? { ...m, ...patch } : m)) })
+  const replaceMove = (i: number, next: PlanMove) => update({ moves: draft.moves.map((m, j) => (j === i ? next : m)) })
   const swap = (i: number, j: number) => {
     if (j < 0 || j >= draft.moves.length) return
     const moves = [...draft.moves]
@@ -120,6 +157,9 @@ export function PlanEditor({ hasActive }: { hasActive: boolean }) {
                   </Button>
                 </div>
               </div>
+              {pm.previous && (
+                <EffortChangeRow pm={pm} name={move?.name ?? pm.moveId} onUndo={() => replaceMove(i, withPreviousValues(pm))} />
+              )}
               <div className="grid grid-cols-3 gap-2">
                 <label className="text-xs text-slate-500 dark:text-slate-400">
                   เซ็ต

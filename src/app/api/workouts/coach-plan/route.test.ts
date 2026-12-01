@@ -135,6 +135,25 @@ describe('POST /api/workouts/coach-plan', () => {
     }
   })
 
+  it('sends the Coach the Effort Ratings of recent sessions and eases off after "hard"', async () => {
+    const easy: ExerciseEntry = { ...session, id: 'sess-0', date: '2026-12-01', createdAt: '2026-12-01T08:00:00Z', effort: 'easy' }
+    const unrated: ExerciseEntry = { ...session, id: 'sess-2', date: '2026-12-02', createdAt: '2026-12-02T08:00:00Z', effort: undefined }
+    vi.mocked(readCoachData).mockResolvedValueOnce({ profile: null, sessions: [easy, unrated, session] })
+    const response = await POST(request({ choices, startDate: MONDAY }))
+    const text: string = generateContent.mock.calls[0][0].contents[0].parts[0].text
+    const data = JSON.parse(text.slice(text.indexOf('DATA: ') + 'DATA: '.length))
+    expect(data.recentSessions.map((s: { date: string; effort?: string }) => [s.date, s.effort])).toEqual([
+      ['2026-12-01', 'easy'],
+      ['2026-12-02', undefined],
+      ['2026-12-05', 'hard'],
+    ])
+    // The latest rating is "hard": the Coach's Moves come out no harder than before, with the values they came from.
+    const { weekly } = (await response.json()) as { weekly: WeeklyPlan }
+    const changed = weekly.days[0].plan.moves.filter((m) => m.previous)
+    expect(changed.length).toBeGreaterThan(0)
+    for (const m of changed) expect(m.sets <= m.previous!.sets && m.count <= m.previous!.count).toBe(true)
+  })
+
   it('still answers with a builder-made week when the AI answer is broken or empty', async () => {
     for (const text of ['{"days": [', '', '{}']) {
       signInAsNewUser()

@@ -34,6 +34,7 @@ import { SYNC_RESET_PATH } from "@/lib/sync/contract";
 import { resetUserData } from "@/lib/sync/reset";
 import { clearLocalUserData } from "@/lib/localOwner";
 import { makeWeeklyPlan } from "@/lib/weeklyPlan";
+import { checkCoachPlan } from "@/lib/coachPlan";
 import { useWorkoutPlanStore } from "@/store/useWorkoutPlanStore";
 import { useNutritionStore } from "@/store/useNutritionStore";
 import type { WeeklyPlanChoices } from "@/types";
@@ -137,6 +138,30 @@ describe.skipIf(!integrationDbUrl())("The Weekly Plan across devices", () => {
     expect(session).toBeDefined();
     expect(weekly()?.days.find((d) => d.date === "2026-12-09")?.sessionId).toBe(session.id);
     expect(weekly()?.days.filter((d) => d.sessionId)).toHaveLength(1);
+  });
+
+  it("keeps the Coach's previous values of a changed Move across devices, next to Moves without them", async () => {
+    const a = pool.create(ALICE, { startAt: START });
+    const b = pool.create(ALICE, { startAt: START });
+
+    pool.use(a);
+    a.tick(1_000);
+    const easy = {
+      id: "s-easy", date: "2026-12-03", activity: "weights", name: "", minutes: 30, kcal: 0,
+      createdAt: "2026-12-03T10:00:00Z", moves: [{ moveId: "bodyweight-squat", sets: 3, count: 12 }], effort: "easy" as const,
+    };
+    const answer = { days: [{ date: "2026-12-07", moves: ["bodyweight-squat", "glute-bridge", "calf-raise"].map((moveId) => ({ moveId, sets: 3, count: 12, restSeconds: 45 })) }] };
+    const coached = checkCoachPlan(answer, choices, [easy], "2026-12-07");
+    const squat = coached.days[0].plan.moves.find((m) => m.moveId === "bodyweight-squat");
+    expect(squat?.previous).toEqual({ sets: 3, count: 12 });
+    useWorkoutPlanStore.getState().setWeeklyPlan(coached);
+    await a.engine.sync();
+
+    pool.use(b);
+    await b.engine.sync();
+    expect(weekly()).toEqual(coached);
+    expect(useWorkoutPlanStore.getState().openWeeklyDay("2026-12-07")).toBe(true);
+    expect(useWorkoutPlanStore.getState().draft?.moves.find((m) => m.moveId === "bodyweight-squat")?.previous).toEqual({ sets: 3, count: 12 });
   });
 
   it("is cleared by Reset on every device", async () => {

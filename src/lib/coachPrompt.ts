@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { BodyGoal, ExerciseEntry, WeeklyPlanChoices } from '@/types'
 import { MOVES } from '@/lib/moves'
 import { addDays } from '@/lib/supplies'
-import { COACH_LIMITS, MIN_COACH_MOVES } from '@/lib/coachPlan'
+import { COACH_LIMITS, EFFORT_STEP, MIN_COACH_MOVES } from '@/lib/coachPlan'
 import { MAX_MAIN_MOVES, PLAN_LENGTHS } from '@/lib/workoutBuilder'
 import { MAX_TRAINING_DAYS, MIN_TRAINING_DAYS, WEEK_LENGTH, weekdayOf } from '@/lib/weeklyPlan'
 
@@ -129,7 +129,7 @@ export function coachPrompt(input: {
     `- sets ${sets.min}–${sets.max}; count is reps (${reps.min}–${reps.max}) or seconds (${seconds.min}–${seconds.max}) by the Move's countMode; restSeconds ${restSeconds.min}–${restSeconds.max}.`,
     '- Each day, including warm-up and cool-down of about 4 minutes, must fit in choices.minutesPerSession (about 3 seconds per rep).',
     '- Alternate body parts: never train the same group on two consecutive dates, including the day after the latest recent session.',
-    '- Take recent effort into account: "hard" means ease off, "easy" means a little more.',
+    `- Take recent effort into account, from what that Move was last done at: after "easy" a little more, after "hard" a little less (at most ${EFFORT_STEP.sets} set and ${EFFORT_STEP.reps} reps or ${EFFORT_STEP.seconds} seconds), after "right" the same.`,
     '',
     `DATA: ${JSON.stringify(data)}`,
   ].join('\n')

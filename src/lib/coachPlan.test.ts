@@ -224,3 +224,122 @@ describe('checkCoachPlan', () => {
             }
   })
 })
+
+describe('checkCoachPlan: Effort Ratings', () => {
+  const c = choices({ minutes: 45 })
+  const rated = (date: string, effort: ExerciseEntry['effort'], moves: ExerciseEntry['moves'], createdAt = `${date}T10:00:00Z`): ExerciseEntry => ({
+    id: `s-${date}-${createdAt}`, date, activity: 'weights', name: '', minutes: 30, kcal: 0, createdAt, moves, ...(effort ? { effort } : {}),
+  })
+  /** The checked Move of day `i` with this id. */
+  const planned = (weekly: WeeklyPlan, i: number, moveId: string) => weekly.days[i].plan.moves.find((m) => m.moveId === moveId)!
+  // Thursday before the week: no clash with Monday's legs.
+  const squats = (effort: ExerciseEntry['effort'], sets = 3, count = 12) =>
+    rated('2026-12-03', effort, [{ moveId: 'bodyweight-squat', sets, count }])
+
+  it('after "easy" makes the Move harder than last time, even when the AI kept the same numbers', () => {
+    const weekly = checkCoachPlan(goodAnswer, c, [squats('easy')], MONDAY)
+    expectValid(weekly, c)
+    expect(planned(weekly, 0, 'bodyweight-squat')).toMatchObject({ sets: 3, count: 14, previous: { sets: 3, count: 12 } })
+  })
+
+  it('after "hard" makes the Move easier than last time, even when the AI kept the same numbers', () => {
+    const weekly = checkCoachPlan(goodAnswer, c, [squats('hard')], MONDAY)
+    expectValid(weekly, c)
+    expect(planned(weekly, 0, 'bodyweight-squat')).toMatchObject({ sets: 3, count: 10, previous: { sets: 3, count: 12 } })
+  })
+
+  it('caps the change per step whatever the AI proposes', () => {
+    const big = { days: [{ ...goodAnswer.days[0], moves: [move('bodyweight-squat', 5, 20), ...goodAnswer.days[0].moves.slice(1)] }] }
+    expect(planned(checkCoachPlan(big, c, [squats('easy')], MONDAY), 0, 'bodyweight-squat'))
+      .toMatchObject({ sets: 4, count: 14, previous: { sets: 3, count: 12 } })
+    const small = { days: [{ ...goodAnswer.days[0], moves: [move('bodyweight-squat', 1, 5), ...goodAnswer.days[0].moves.slice(1)] }] }
+    expect(planned(checkCoachPlan(small, c, [squats('hard')], MONDAY), 0, 'bodyweight-squat'))
+      .toMatchObject({ sets: 2, count: 10, previous: { sets: 3, count: 12 } })
+    // The wrong way is not allowed either: no harder after "hard", no easier after "easy".
+    expect(planned(checkCoachPlan(big, c, [squats('hard')], MONDAY), 0, 'bodyweight-squat')).toMatchObject({ sets: 3, count: 10 })
+    expect(planned(checkCoachPlan(small, c, [squats('easy')], MONDAY), 0, 'bodyweight-squat')).toMatchObject({ sets: 3, count: 14 })
+  })
+
+  it('takes the AI numbers when they are a small enough step the right way', () => {
+    const answer = { days: [{ ...goodAnswer.days[0], moves: [move('bodyweight-squat', 4, 12), ...goodAnswer.days[0].moves.slice(1)] }] }
+    expect(planned(checkCoachPlan(answer, c, [squats('easy')], MONDAY), 0, 'bodyweight-squat'))
+      .toMatchObject({ sets: 4, count: 12, previous: { sets: 3, count: 12 } })
+  })
+
+  it('after "right" keeps last time\'s numbers, and changes nothing without a rating', () => {
+    const big = { days: [{ ...goodAnswer.days[0], moves: [move('bodyweight-squat', 5, 20), ...goodAnswer.days[0].moves.slice(1)] }] }
+    const right = planned(checkCoachPlan(big, c, [squats('right')], MONDAY), 0, 'bodyweight-squat')
+    expect(right).toMatchObject({ sets: 3, count: 12 })
+    expect(right.previous).toBeUndefined()
+    const unrated = planned(checkCoachPlan(goodAnswer, c, [squats(undefined)], MONDAY), 0, 'bodyweight-squat')
+    expect(unrated).toMatchObject({ sets: 3, count: 12 })
+    expect(unrated.previous).toBeUndefined()
+    for (const m of checkCoachPlan(goodAnswer, c, [], MONDAY).days.flatMap((d) => d.plan.moves)) expect(m.previous).toBeUndefined()
+  })
+
+  it('stays within the safe ranges: no change past a limit', () => {
+    const easyAtTop = planned(checkCoachPlan(goodAnswer, c, [squats('easy', 5, 20)], MONDAY), 0, 'bodyweight-squat')
+    expect(easyAtTop).toMatchObject({ sets: 5, count: 20 })
+    expect(easyAtTop.previous).toBeUndefined()
+    // Logged numbers outside the safe ranges are measured from the nearest safe value.
+    const hardOverTop = planned(checkCoachPlan(goodAnswer, c, [squats('hard', 9, 50)], MONDAY), 0, 'bodyweight-squat')
+    expect(hardOverTop).toMatchObject({ sets: 4, count: 18, previous: { sets: 5, count: 20 } })
+    // At the reps limit, "easy" adds a set instead.
+    const answer = { days: [{ ...goodAnswer.days[0], moves: [move('bodyweight-squat', 3, 20), ...goodAnswer.days[0].moves.slice(1)] }] }
+    expect(planned(checkCoachPlan(answer, c, [squats('easy', 2, 20)], MONDAY), 0, 'bodyweight-squat'))
+      .toMatchObject({ sets: 3, count: 20, previous: { sets: 2, count: 20 } })
+  })
+
+  it('steps seconds for timed Moves', () => {
+    const plank = rated('2026-12-03', 'easy', [{ moveId: 'forearm-plank', sets: 3, count: 30 }])
+    const weekly = checkCoachPlan(goodAnswer, c, [plank], MONDAY)
+    expect(planned(weekly, 2, 'forearm-plank')).toMatchObject({ sets: 3, count: 35, previous: { sets: 3, count: 30 } })
+  })
+
+  it('uses the latest rated session with the Move, else the latest rated session overall', () => {
+    const sessions = [
+      rated('2026-12-01', 'hard', [{ moveId: 'bodyweight-squat', sets: 3, count: 12 }]),
+      rated('2026-12-02', 'easy', [{ moveId: 'bodyweight-squat', sets: 2, count: 10 }]),
+      rated('2026-12-03', undefined, [{ moveId: 'bodyweight-squat', sets: 4, count: 16 }]), // unrated: skipped
+      rated('2026-12-04', 'hard', [{ moveId: 'knee-push-up', sets: 3, count: 12 }]),
+    ]
+    const weekly = checkCoachPlan(goodAnswer, c, sessions, MONDAY)
+    expectValid(weekly, c)
+    // Squats were last rated "easy" at 2×10; the AI's 3×12 is one step up.
+    expect(planned(weekly, 0, 'bodyweight-squat')).toMatchObject({ sets: 3, count: 12, previous: { sets: 2, count: 10 } })
+    // Glute bridges were never rated: the latest rating ("hard") applies, from the recommended 3×12.
+    expect(planned(weekly, 0, 'glute-bridge')).toMatchObject({ sets: 3, count: 10, previous: { sets: 3, count: 12 } })
+  })
+
+  it('orders sessions on the same day by when they were logged', () => {
+    const sessions = [
+      rated('2026-12-03', 'easy', [{ moveId: 'bodyweight-squat', sets: 3, count: 12 }], '2026-12-03T18:00:00Z'),
+      rated('2026-12-03', 'hard', [{ moveId: 'bodyweight-squat', sets: 3, count: 12 }], '2026-12-03T07:00:00Z'),
+    ]
+    expect(planned(checkCoachPlan(goodAnswer, c, sessions, MONDAY), 0, 'bodyweight-squat').count).toBe(14)
+  })
+
+  it('holds the safe ranges and time for every rating and choice, with a hostile answer', () => {
+    const hostile = { days: Array.from({ length: 7 }, (_, i) => ({
+      date: `2026-12-${String(7 + i).padStart(2, '0')}`,
+      moves: [move('push-up', 99, 999, 999), move('goblet-squat', -1, 0, -1), move('mountain-climber', 9, 9, 9), move('dead-bug', 9, 99, 999), move('bird-dog'), move('side-plank')],
+    })) }
+    for (const effort of ['easy', 'right', 'hard'] as const) {
+      const sessions = [rated('2026-12-01', effort, [{ moveId: 'push-up', sets: 40, count: 900 }, { moveId: 'side-plank', sets: 1, count: 1 }])]
+      for (const minutes of [15, 30, 45])
+        for (const goal of ['lose', 'stretch'] as const) {
+          const cc = choices({ minutes, goal, equipment: 'dumbbell', level: 'intermediate', weekdays: [0, 1, 2, 3, 4, 5] })
+          const weekly = checkCoachPlan(hostile, cc, sessions, MONDAY)
+          expectValid(weekly, cc)
+          for (const m of weekly.days.flatMap((d) => d.plan.moves)) {
+            if (!m.previous) continue
+            // Never more than one step up; down, fitting the time may take off more sets.
+            expect(m.sets - m.previous.sets).toBeLessThanOrEqual(1)
+            expect(Math.abs(m.count - m.previous.count)).toBeLessThanOrEqual(5)
+            if (effort === 'hard') expect(m.sets).toBeLessThanOrEqual(m.previous.sets)
+            expect(effort).not.toBe('right')
+          }
+        }
+    }
+  })
+})
