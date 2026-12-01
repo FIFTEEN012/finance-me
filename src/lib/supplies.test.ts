@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addDays,
   averageLifespan,
   dailyUsage,
-  daysBetween,
   forecast,
   formatAmount,
   formatDuration,
@@ -26,24 +24,6 @@ function item(overrides: Partial<SupplyItem> = {}): SupplyItem {
     ...overrides,
   }
 }
-
-describe('daysBetween / addDays', () => {
-  it('counts calendar days across a month boundary', () => {
-    expect(daysBetween('2026-10-25', '2026-11-04')).toBe(10)
-  })
-
-  it('counts a leap day', () => {
-    expect(daysBetween('2028-02-28', '2028-03-01')).toBe(2)
-  })
-
-  it('is zero for the same day', () => {
-    expect(daysBetween('2026-11-04', '2026-11-04')).toBe(0)
-  })
-
-  it('adds days across a year boundary', () => {
-    expect(addDays('2026-12-25', 10)).toBe('2027-01-04')
-  })
-})
 
 describe('productKey', () => {
   it('ignores case and extra spaces', () => {

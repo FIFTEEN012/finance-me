@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { todayKey } from '@/lib/recurring'
-import { daysBetween, formatDuration } from '@/lib/supplies'
+import { daysBetween } from '@/lib/dates'
+import { formatDuration } from '@/lib/supplies'
 import { SupplyItem } from '@/types'
 
 interface Props {

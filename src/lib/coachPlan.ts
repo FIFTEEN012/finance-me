@@ -10,7 +10,7 @@ import {
   type MoveGroup,
   type TrainingFocus,
 } from '@/lib/moves'
-import { addDays } from '@/lib/supplies'
+import { addDays } from '@/lib/dates'
 import { MAX_MAIN_MOVES, buildWorkoutPlan } from '@/lib/workoutBuilder'
 import { effortChange, planMoveFor } from '@/lib/workoutPlan'
 import { WEEK_LENGTH, fitPlanToMinutes, weekdayOf } from '@/lib/weeklyPlan'
@@ -85,20 +85,24 @@ interface EffortBasis {
 
 /**
  * The Effort Rating that applies to a Move, and the values it is measured
- * from. Unrated Workout Sessions are skipped. The latest rated session that
- * included the Move counts, with the sets and reps/seconds done then; when no
- * rated session included it, the latest rated session overall counts (how
- * the user felt about training lately), measured from the Move's recommended
- * values. Null when no recent session is rated. `ratedLatestFirst` holds the
- * rated sessions, latest first.
+ * from: the latest rated Workout Session that included the Move, with the
+ * sets and reps/seconds done then. Unrated sessions are skipped. Null when no
+ * rated session included the Move: it is then left as planned.
+ * `ratedLatestFirst` holds the rated sessions, latest first.
  */
 function effortBasis(move: Move, ratedLatestFirst: ExerciseEntry[]): EffortBasis | null {
   for (const s of ratedLatestFirst) {
     const done = s.moves?.find((m) => m.moveId === move.id)
     if (done) return { effort: s.effort!, sets: done.sets, count: done.count }
   }
-  const latest = ratedLatestFirst[0]
-  return latest ? { effort: latest.effort!, sets: move.recommended.sets, count: move.recommended.count } : null
+  return null
+}
+
+/** The Move adjusted for the Effort Rating that applies to it; unchanged when none does. */
+function withEffort(m: PlanMove, ratedLatestFirst: ExerciseEntry[]): PlanMove {
+  const move = getMove(m.moveId)
+  const basis = move && effortBasis(move, ratedLatestFirst)
+  return basis ? adjustForEffort(m, basis, move) : m
 }
 
 /**
@@ -149,8 +153,7 @@ function checkedMove(raw: unknown, allowed: Set<string>, ratedLatestFirst: Exerc
     count: clampInt(count, countRange, move.recommended.count),
     restSeconds: clampInt(restSeconds, COACH_LIMITS.restSeconds, move.recommended.restSeconds),
   }
-  const basis = effortBasis(move, ratedLatestFirst)
-  return basis ? adjustForEffort(checked, basis, move) : checked
+  return withEffort(checked, ratedLatestFirst)
 }
 
 /** The Move without `previous` when fitting the time left it no clear change up or down. */
@@ -230,16 +233,26 @@ function coachDay(
   return null
 }
 
-/** A builder-made day whose focus trains none of the `blocked` body parts, taking focuses in turn after `lastFocus`. */
-function builderDay(choices: WeeklyPlanChoices, blocked: Set<MoveGroup>, lastFocus: TrainingFocus | null) {
+/**
+ * A builder-made day whose focus trains none of the `blocked` body parts,
+ * taking focuses in turn after `lastFocus`. Its main Moves follow the same
+ * Effort Rating rule as the Coach's (only Moves with rated history change).
+ */
+function builderDay(
+  choices: WeeklyPlanChoices,
+  blocked: Set<MoveGroup>,
+  lastFocus: TrainingFocus | null,
+  ratedLatestFirst: ExerciseEntry[],
+) {
   const start = lastFocus ? FILL_FOCUSES.indexOf(lastFocus) + 1 : 0
   const turns = FILL_FOCUSES.map((_, i) => FILL_FOCUSES[(start + i) % FILL_FOCUSES.length])
   const focus = turns.find((f) => !FOCUS_GROUPS[f].some((g) => blocked.has(g))) ?? 'cardio'
-  const plan = fitPlanToMinutes(
-    buildWorkoutPlan({ goal: choices.goal, focus, minutes: choices.minutes, level: choices.level, equipment: choices.equipment }),
-    choices.minutes,
-  )
-  return { focus, plan }
+  const built = buildWorkoutPlan({ goal: choices.goal, focus, minutes: choices.minutes, level: choices.level, equipment: choices.equipment })
+  const moves = built.moves.map((m) => {
+    const move = getMove(m.moveId)
+    return move?.warmUp || move?.coolDown ? m : withEffort(m, ratedLatestFirst)
+  })
+  return { focus, plan: fitPlanToMinutes({ ...built, moves }, choices.minutes) }
 }
 
 /**
@@ -250,8 +263,10 @@ function builderDay(choices: WeeklyPlanChoices, blocked: Set<MoveGroup>, lastFoc
  * COACH_LIMITS, framed by the library's warm-up and cool-down, and takes no
  * longer than the chosen minutes. No day trains a body part the day before
  * trained (`recentSessions` cover the days before the week). A day the
- * answer leaves out or leaves too thin — or every day, when the answer is
- * unusable — is made by the rule-based builder instead.
+ * answer leaves out or leaves too thin is made by the rule-based builder
+ * instead. When the Coach made no day at all (the answer is unusable), the
+ * whole week is the builder's: `source` is 'builder' and no Move carries a
+ * Coach Effort Rating change.
  */
 export function checkCoachPlan(
   raw: unknown,
@@ -259,7 +274,29 @@ export function checkCoachPlan(
   recentSessions: ExerciseEntry[],
   startDate: string,
 ): WeeklyPlan {
-  const answer = answerDays(raw)
+  const ratedLatestFirst = recentSessions
+    .filter((s) => s.effort)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+  const coached = planDays(answerDays(raw), choices, recentSessions, startDate, ratedLatestFirst)
+  const byCoach = coached.coachDays > 0
+  return {
+    id: crypto.randomUUID(),
+    startDate,
+    choices,
+    source: byCoach ? 'coach' : 'builder',
+    days: byCoach ? coached.days : planDays(new Map(), choices, recentSessions, startDate, []).days,
+    createdAt: new Date().toISOString(),
+  }
+}
+
+/** The training days of the week from the Coach's answer, and how many of them the Coach made. */
+function planDays(
+  answer: Map<string, unknown[]>,
+  choices: WeeklyPlanChoices,
+  recentSessions: ExerciseEntry[],
+  startDate: string,
+  ratedLatestFirst: ExerciseEntry[],
+): { days: WeeklyPlanDay[]; coachDays: number } {
   const frame = frameFor(choices)
   // Activity (for kcal) and format follow the goal, as in a builder plan.
   const base = buildWorkoutPlan({ goal: choices.goal, focus: 'full', minutes: choices.minutes, level: choices.level, equipment: choices.equipment })
@@ -267,11 +304,9 @@ export function checkCoachPlan(
   const addTrained = (date: string, moveIds: string[]) =>
     trainedOn.set(date, new Set([...(trainedOn.get(date) ?? []), ...bodyParts(moveIds)]))
   for (const s of recentSessions) addTrained(s.date, (s.moves ?? []).map((m) => m.moveId))
-  const ratedLatestFirst = recentSessions
-    .filter((s) => s.effort)
-    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
 
   const days: WeeklyPlanDay[] = []
+  let coachDays = 0
   let lastFill: TrainingFocus | null = null
   for (let i = 0; i < WEEK_LENGTH; i++) {
     const date = addDays(startDate, i)
@@ -280,22 +315,15 @@ export function checkCoachPlan(
     const coached = coachDay(answer.get(date) ?? [], frame, blocked, base, choices.minutes, ratedLatestFirst)
     let day: WeeklyPlanDay
     if (coached) {
+      coachDays++
       day = { date, plan: coached }
     } else {
-      const filled = builderDay(choices, blocked, lastFill)
+      const filled = builderDay(choices, blocked, lastFill, ratedLatestFirst)
       lastFill = filled.focus
       day = choices.goal === 'stretch' ? { date, plan: filled.plan } : { date, focus: filled.focus, plan: filled.plan }
     }
     addTrained(date, day.plan.moves.map((m) => m.moveId))
     days.push(day)
   }
-
-  return {
-    id: crypto.randomUUID(),
-    startDate,
-    choices,
-    source: 'coach',
-    days,
-    createdAt: new Date().toISOString(),
-  }
+  return { days, coachDays }
 }

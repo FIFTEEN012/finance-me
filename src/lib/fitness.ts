@@ -1,5 +1,5 @@
 import type { BodyGoal, DailyActivity, ExerciseEntry, HealthProfile, Sex } from '@/types'
-import { addDays } from '@/lib/supplies'
+import { addDays } from '@/lib/dates'
 
 /**
  * Activities with their MET value (energy cost relative to resting),

@@ -238,6 +238,41 @@ describe('Weekly Plan', () => {
     expect(session).not.toHaveProperty('weeklyDay')
   })
 
+  it("undoing a Coach Effort Rating change keeps the previous values in the Weekly Plan's day, so reopening the day shows them", () => {
+    const adjusted = {
+      ...week,
+      source: 'coach' as const,
+      days: week.days.map((d, i) =>
+        i === 1
+          ? { ...d, plan: { ...d.plan, moves: [{ moveId: 'push-up', sets: 3, count: 12, restSeconds: 60, previous: { sets: 3, count: 10 } }, ...d.plan.moves] } }
+          : d,
+      ),
+    }
+    const store = useWorkoutPlanStore.getState()
+    store.setWeeklyPlan(adjusted)
+    store.openWeeklyDay('2026-12-09')
+    useWorkoutPlanStore.getState().undoEffortChange(0)
+
+    const undone = { moveId: 'push-up', sets: 3, count: 10, restSeconds: 60 }
+    expect(useWorkoutPlanStore.getState().draft?.moves[0]).toEqual(undone)
+    expect(useWorkoutPlanStore.getState().weekly?.days[1].plan.moves[0]).toEqual(undone)
+    // The other days are untouched.
+    expect(useWorkoutPlanStore.getState().weekly?.days[0]).toEqual(adjusted.days[0])
+
+    useWorkoutPlanStore.getState().setDraft(null)
+    useWorkoutPlanStore.getState().openWeeklyDay('2026-12-09')
+    expect(useWorkoutPlanStore.getState().draft?.moves[0]).toEqual(undone)
+  })
+
+  it('undoing in a draft that is not from the Weekly Plan changes only the draft', () => {
+    const store = useWorkoutPlanStore.getState()
+    store.setWeeklyPlan(week)
+    store.setDraft({ activity: 'weights', moves: [{ moveId: 'push-up', sets: 4, count: 10, restSeconds: 60, previous: { sets: 3, count: 10 } }] })
+    useWorkoutPlanStore.getState().undoEffortChange(0)
+    expect(useWorkoutPlanStore.getState().draft?.moves[0]).toEqual({ moveId: 'push-up', sets: 3, count: 10, restSeconds: 60 })
+    expect(useWorkoutPlanStore.getState().weekly).toEqual(week)
+  })
+
   it('does not mark a day of a Weekly Plan that replaced the one the plan came from', () => {
     const store = useWorkoutPlanStore.getState()
     store.setWeeklyPlan(week)

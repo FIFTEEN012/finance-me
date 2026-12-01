@@ -2,9 +2,9 @@
 
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { EffortRating, ExerciseEntry, SessionMove, WeeklyPlan, WorkoutPlan } from '@/types'
+import type { EffortRating, ExerciseEntry, PlanMove, SessionMove, WeeklyPlan, WorkoutPlan } from '@/types'
 import { exerciseLabel } from '@/lib/fitness'
-import { planFormat, planFromSession } from '@/lib/workoutPlan'
+import { planFormat, planFromSession, withPreviousValues } from '@/lib/workoutPlan'
 import { useNutritionStore } from '@/store/useNutritionStore'
 
 /** A Workout Plan being done now, with which sets are ticked off. */
@@ -35,6 +35,26 @@ function markWeeklyDayDone(weekly: WeeklyPlan | null, plan: WorkoutPlan, session
   return { ...weekly, days: weekly.days.map((d) => (d.date === ref.date ? { ...d, sessionId } : d)) }
 }
 
+/**
+ * The Weekly Plan with the Coach's Effort Rating change to `undone` put back
+ * in the day `draft` was opened from (the first Move there with the same id
+ * and previous values); unchanged when the draft is not from this Weekly Plan.
+ */
+function undoInWeeklyDay(weekly: WeeklyPlan | null, draft: WorkoutPlan, undone: PlanMove): WeeklyPlan | null {
+  const ref = draft.weeklyDay
+  if (!weekly || !ref || ref.weeklyPlanId !== weekly.id || !undone.previous) return weekly
+  const { sets, count } = undone.previous
+  const days = weekly.days.map((d) => {
+    if (d.date !== ref.date) return d
+    const i = d.plan.moves.findIndex(
+      (m) => m.moveId === undone.moveId && m.previous?.sets === sets && m.previous?.count === count,
+    )
+    if (i < 0) return d
+    return { ...d, plan: { ...d.plan, moves: d.plan.moves.map((m, j) => (j === i ? withPreviousValues(m) : m)) } }
+  })
+  return { ...weekly, days }
+}
+
 export interface FinishInput {
   date: string
   minutes: number
@@ -52,6 +72,12 @@ interface WorkoutPlanStore {
   draft: WorkoutPlan | null
   /** Puts a plan in the editor (used by the builder and "repeat"). */
   setDraft: (plan: WorkoutPlan | null) => void
+  /**
+   * Puts back the previous values of the draft's Move at `moveIndex` (undoing
+   * the Coach's Effort Rating change), in the draft and in the Weekly Plan day
+   * it was opened from, so reopening the day keeps them.
+   */
+  undoEffortChange: (moveIndex: number) => void
   /** Starts `plan` as the one in-progress plan, replacing any other, and clears the draft. */
   startPlan: (plan: WorkoutPlan) => void
   /**
@@ -83,6 +109,15 @@ export const useWorkoutPlanStore = create<WorkoutPlanStore>()(
       draft: null,
       weekly: null,
       setDraft: (plan) => set({ draft: plan }),
+      undoEffortChange: (moveIndex) => {
+        const { draft, weekly } = get()
+        const move = draft?.moves[moveIndex]
+        if (!draft || !move?.previous) return
+        set({
+          draft: { ...draft, moves: draft.moves.map((m, i) => (i === moveIndex ? withPreviousValues(m) : m)) },
+          weekly: undoInWeeklyDay(weekly, draft, move),
+        })
+      },
       startPlan: (plan) =>
         set({
           draft: null,

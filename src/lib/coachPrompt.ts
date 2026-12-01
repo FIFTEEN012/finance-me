@@ -1,22 +1,12 @@
 import { z } from 'zod'
-import type { BodyGoal, ExerciseEntry, WeeklyPlanChoices } from '@/types'
+import type { CoachProfile, ExerciseEntry, WeeklyPlanChoices } from '@/types'
 import { MOVES } from '@/lib/moves'
-import { addDays } from '@/lib/supplies'
+import { addDays, isIsoDate } from '@/lib/dates'
 import { COACH_LIMITS, EFFORT_STEP, MIN_COACH_MOVES } from '@/lib/coachPlan'
 import { MAX_MAIN_MOVES, PLAN_LENGTHS } from '@/lib/workoutBuilder'
 import { MAX_TRAINING_DAYS, MIN_TRAINING_DAYS, WEEK_LENGTH, weekdayOf } from '@/lib/weeklyPlan'
 
-/** The only health-profile facts the Coach may see (spec #39 story 26). */
-export interface CoachProfile {
-  age?: number
-  weightKg?: number
-  goal?: BodyGoal
-}
-
-/** How far back the Workout Sessions the Coach sees go. */
-export const COACH_RECENT_DAYS = 28
-
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)))
+const isoDate = z.string().refine(isIsoDate)
 
 /** What the client sends to ask the Coach for a Weekly Plan. */
 export const coachRequestSchema = z.object({

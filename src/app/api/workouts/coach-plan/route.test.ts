@@ -47,7 +47,7 @@ const session: ExerciseEntry = {
   minutes: 30,
   kcal: 210,
   createdAt: '2026-12-05T08:00:00Z',
-  moves: [{ moveId: 'bodyweight-squat', sets: 3, count: 12, restSeconds: 60 }],
+  moves: [{ moveId: 'bodyweight-squat', sets: 3, count: 12, restSeconds: 60 }, { moveId: 'superman', sets: 3, count: 12, restSeconds: 30 }],
   effort: 'hard',
 }
 
@@ -108,7 +108,8 @@ describe('POST /api/workouts/coach-plan', () => {
   it('returns a checked Coach Weekly Plan from the same Gemini model as the food-photo reader', async () => {
     const response = await POST(request({ choices, startDate: MONDAY }))
     expect(response.status).toBe(200)
-    const { weekly } = (await response.json()) as { weekly: WeeklyPlan }
+    const { weekly, fallback } = (await response.json()) as { weekly: WeeklyPlan; fallback: boolean }
+    expect(fallback).toBe(false)
     expect(weekly.source).toBe('coach')
     expect(weekly.startDate).toBe(MONDAY)
     expect(weekly.days.map((d) => d.date)).toEqual(['2026-12-07', '2026-12-09', '2026-12-11'])
@@ -147,20 +148,23 @@ describe('POST /api/workouts/coach-plan', () => {
       ['2026-12-02', undefined],
       ['2026-12-05', 'hard'],
     ])
-    // The latest rating is "hard": the Coach's Moves come out no harder than before, with the values they came from.
+    // Supermen were last done "hard" at 3×12: they come out easier, with the values they came from.
+    // Moves never done in a rated session keep the Coach's numbers.
     const { weekly } = (await response.json()) as { weekly: WeeklyPlan }
-    const changed = weekly.days[0].plan.moves.filter((m) => m.previous)
-    expect(changed.length).toBeGreaterThan(0)
-    for (const m of changed) expect(m.sets <= m.previous!.sets && m.count <= m.previous!.count).toBe(true)
+    const monday = weekly.days[0].plan.moves
+    expect(monday.find((m) => m.moveId === 'superman')).toMatchObject({ sets: 3, count: 10, previous: { sets: 3, count: 12 } })
+    expect(monday.find((m) => m.moveId === 'knee-push-up')?.previous).toBeUndefined()
   })
 
-  it('still answers with a builder-made week when the AI answer is broken or empty', async () => {
+  it('says so when the AI answer is broken or empty and the whole week comes from the builder', async () => {
     for (const text of ['{"days": [', '', '{}']) {
       signInAsNewUser()
       generateContent.mockResolvedValueOnce({ text })
       const response = await POST(request({ choices, startDate: MONDAY }))
       expect(response.status).toBe(200)
-      const { weekly } = (await response.json()) as { weekly: WeeklyPlan }
+      const { weekly, fallback } = (await response.json()) as { weekly: WeeklyPlan; fallback: boolean }
+      expect(fallback).toBe(true)
+      expect(weekly.source).toBe('builder')
       expect(weekly.days).toHaveLength(3)
       for (const day of weekly.days) expect(day.plan.moves.length).toBeGreaterThan(0)
     }

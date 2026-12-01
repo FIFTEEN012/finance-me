@@ -32,8 +32,9 @@ const mainIds = (plan: WeeklyPlan, i: number) =>
   plan.days[i].plan.moves.map((m) => m.moveId).filter((id) => getMove(id)?.group !== 'stretch')
 
 /** What every checked Weekly Plan must satisfy, whatever the AI said. */
-function expectValid(weekly: WeeklyPlan, c: WeeklyPlanChoices) {
-  expect(weekly.source).toBe('coach')
+/** `source` null: either, as when a hostile answer leaves the Coach no usable day. */
+function expectValid(weekly: WeeklyPlan, c: WeeklyPlanChoices, source: WeeklyPlan['source'] | null = 'coach') {
+  if (source) expect(weekly.source).toBe(source)
   expect(weekly.startDate).toBe(MONDAY)
   expect(weekly.choices).toEqual(c)
   expect(weekly.days.length).toBe(c.weekdays.length)
@@ -158,14 +159,31 @@ describe('checkCoachPlan', () => {
     ['days that are not a list', { days: 'monday' }],
     ['null', null],
     ['days on dates outside the week', { days: [{ date: '2027-01-01', moves: goodAnswer.days[0].moves }] }],
-  ])('makes the whole week with the builder when the answer is %s', (_, answer) => {
+  ])('makes the whole week with the builder, labelled as the builder\'s, when the answer is %s', (_, answer) => {
     const weekly = checkCoachPlan(answer, choices(), [], MONDAY)
-    expectValid(weekly, choices())
+    expectValid(weekly, choices(), 'builder')
     expect(weekly.days.map((d) => d.date)).toEqual(['2026-12-07', '2026-12-09', '2026-12-11'])
     for (const day of weekly.days) {
       expect(day.focus).toBeDefined()
       expect(mainIds(weekly, weekly.days.indexOf(day)).length).toBeGreaterThan(0)
     }
+  })
+
+  it('makes a builder week like the builder does when the answer is unusable: no Coach Effort Rating changes', () => {
+    const easy: ExerciseEntry = {
+      id: 's0', date: '2026-12-01', activity: 'weights', name: '', minutes: 30, kcal: 0, createdAt: '2026-12-01T10:00:00Z',
+      moves: [{ moveId: 'bodyweight-squat', sets: 1, count: 5 }, { moveId: 'knee-push-up', sets: 1, count: 5 }, { moveId: 'dead-bug', sets: 1, count: 5 }],
+      effort: 'easy',
+    }
+    const weekly = checkCoachPlan('', choices(), [easy], MONDAY)
+    expectValid(weekly, choices(), 'builder')
+    for (const m of weekly.days.flatMap((d) => d.plan.moves)) expect(m.previous).toBeUndefined()
+  })
+
+  it('stays a Coach plan when the Coach made at least one day', () => {
+    const weekly = checkCoachPlan({ days: [goodAnswer.days[0]] }, choices(), [], MONDAY)
+    expectValid(weekly, choices(), 'coach')
+    expect(weekly.days[1].focus).toBeDefined()
   })
 
   it('never trains the same body part on two days in a row', () => {
@@ -220,7 +238,7 @@ describe('checkCoachPlan', () => {
           for (const level of ['beginner', 'intermediate'] as const)
             for (const weekdays of [[1, 2], [1, 3, 5], [0, 1, 2, 3, 4, 5]]) {
               const c = choices({ goal, minutes, equipment, level, weekdays })
-              expectValid(checkCoachPlan(hostile, c, [], MONDAY), c)
+              expectValid(checkCoachPlan(hostile, c, [], MONDAY), c, null)
             }
   })
 })
@@ -296,7 +314,7 @@ describe('checkCoachPlan: Effort Ratings', () => {
     expect(planned(weekly, 2, 'forearm-plank')).toMatchObject({ sets: 3, count: 35, previous: { sets: 3, count: 30 } })
   })
 
-  it('uses the latest rated session with the Move, else the latest rated session overall', () => {
+  it('uses the latest rated session with the Move, and leaves Moves never done in a rated session alone', () => {
     const sessions = [
       rated('2026-12-01', 'hard', [{ moveId: 'bodyweight-squat', sets: 3, count: 12 }]),
       rated('2026-12-02', 'easy', [{ moveId: 'bodyweight-squat', sets: 2, count: 10 }]),
@@ -307,8 +325,28 @@ describe('checkCoachPlan: Effort Ratings', () => {
     expectValid(weekly, c)
     // Squats were last rated "easy" at 2×10; the AI's 3×12 is one step up.
     expect(planned(weekly, 0, 'bodyweight-squat')).toMatchObject({ sets: 3, count: 12, previous: { sets: 2, count: 10 } })
-    // Glute bridges were never rated: the latest rating ("hard") applies, from the recommended 3×12.
-    expect(planned(weekly, 0, 'glute-bridge')).toMatchObject({ sets: 3, count: 10, previous: { sets: 3, count: 12 } })
+    // Glute bridges were never done in a rated session: the AI's numbers stand, with no previous values.
+    const bridge = planned(weekly, 0, 'glute-bridge')
+    expect(bridge).toMatchObject({ sets: 3, count: 12 })
+    expect(bridge.previous).toBeUndefined()
+  })
+
+  it('adjusts Moves of a builder-filled day only from their own rated history', () => {
+    // Wednesday's answer is too thin, so the builder fills it; its Moves were all done "easy" at 1×5.
+    const thin = { days: [goodAnswer.days[0], { date: '2026-12-09', moves: [move('knee-push-up')] }, goodAnswer.days[2]] }
+    const plain = checkCoachPlan(thin, c, [], MONDAY)
+    const filled = plain.days[1].plan.moves.filter((m) => !getMove(m.moveId)!.warmUp && !getMove(m.moveId)!.coolDown)
+    expect(filled.length).toBeGreaterThan(0)
+    const rest = filled.slice(1).map((m) => m.moveId)
+    const first = filled[0]
+    const session = rated('2026-12-01', 'easy', [{ moveId: first.moveId, sets: 1, count: getMove(first.moveId)!.countMode === 'seconds' ? 10 : 5 }])
+    const weekly = checkCoachPlan(thin, c, [session], MONDAY)
+    expectValid(weekly, c)
+    const adjusted = planned(weekly, 1, first.moveId)
+    expect(adjusted.previous).toEqual({ sets: 1, count: session.moves![0].count })
+    expect(adjusted.sets + adjusted.count).toBeGreaterThan(1 + session.moves![0].count)
+    // Moves without rated history keep the builder's numbers.
+    for (const id of rest) expect(planned(weekly, 1, id)?.previous).toBeUndefined()
   })
 
   it('orders sessions on the same day by when they were logged', () => {
@@ -330,7 +368,7 @@ describe('checkCoachPlan: Effort Ratings', () => {
         for (const goal of ['lose', 'stretch'] as const) {
           const cc = choices({ minutes, goal, equipment: 'dumbbell', level: 'intermediate', weekdays: [0, 1, 2, 3, 4, 5] })
           const weekly = checkCoachPlan(hostile, cc, sessions, MONDAY)
-          expectValid(weekly, cc)
+          expectValid(weekly, cc, null)
           for (const m of weekly.days.flatMap((d) => d.plan.moves)) {
             if (!m.previous) continue
             // Never more than one step up; down, fitting the time may take off more sets.
