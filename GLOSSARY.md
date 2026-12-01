@@ -94,8 +94,11 @@ Everything the user records about their money, health and supplies, plus their o
 **Device Preference** (ค่าของเครื่อง):
 A choice that applies only to the device it was made on, such as dashboard layout or onboarding progress. It never follows the user to another device.
 
+**Sign-in** (เข้าสู่ระบบ):
+Required before anything in the app can be seen or used; there is no trying it out signed out.
+
 **Guest Data** (ข้อมูลก่อนเข้าสู่ระบบ):
-User Data recorded before signing in. It becomes the user's own User Data once, at their first sign-in on that device.
+User Data left in a browser from before Sign-in was required. It becomes the user's own User Data once, at their first sign-in on that device; no new Guest Data can be recorded.
 
 **Reset** (รีเซ็ตข้อมูล):
 Erasing all of a user's User Data on every device, returning categories to their defaults. Device Preferences are kept.

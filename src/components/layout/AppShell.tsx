@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { LOGIN_PATH, loginUrlFor } from '@/lib/signInGate'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { BottomNav } from './BottomNav'
@@ -23,11 +24,29 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { cn } from '@/lib/utils'
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
+  // The login page stands alone: no navigation, no data, no sync.
+  if (pathname === LOGIN_PATH) return <>{children}</>
+  return <SignedInShell>{children}</SignedInShell>
+}
+
+/**
+ * The app itself, for signed-in users only. The proxy already sends signed-out
+ * visitors to the login page; this also covers a session that ends while the
+ * app is open, showing nothing until the user signs in again.
+ */
+function SignedInShell({ children }: { children: React.ReactNode }) {
   useBudgetAlert()
 
+  const router = useRouter()
   const { data: session, isPending } = authClient.useSession()
-  // Signed out, the local data is Guest Data and the app works on it as is.
-  // Signed in, the record sync (useRecordSync) claims it for the user first.
+  const signedIn = !!session?.user
+  useEffect(() => {
+    if (isPending || signedIn) return
+    router.replace(loginUrlFor(window.location.pathname + window.location.search))
+  }, [isPending, signedIn, router])
+  // The record sync (useRecordSync) claims Guest Data left in this browser
+  // for the user before anything else syncs.
   useEffect(() => {
     if (isPending) return
     const auth = useAuthStore.getState()
@@ -39,7 +58,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useRecurringTransactions(!isPending, !!session?.user)
   useRecordSync(session?.user?.id, ensureLocalDataBelongsTo)
 
-  // Removed features' data left in this browser (also for Guest Data, where no engine runs).
+  // Removed features' data left in this browser.
   useEffect(() => {
     try {
       clearRemovedFeatureStorage(localStorage)
@@ -52,6 +71,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const onboardingCompleted = useOnboardingStore((state) => state.completed)
   const pathname = usePathname()
   const isDashboard = pathname === '/dashboard'
+
+  if (!signedIn) {
+    return <div className="flex h-screen items-center justify-center bg-[var(--quest-background)]" aria-busy="true" />
+  }
 
   return (
     <div
@@ -101,8 +124,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <QuickEntry />
       <QuickEntryFoodDialog />
       <GlobalSearch />
-      {/* Signed out, the app works on Guest Data; signing in is offered in the Topbar. */}
-      {hydrated && !isPending && !onboardingCompleted && <OnboardingWizard />}
+      {hydrated && !onboardingCompleted && <OnboardingWizard />}
       <PwaRegister />
       <ThemeApplier />
     </div>

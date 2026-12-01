@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react'
 import { CalendarDays, Check, ClipboardList, Loader2, LogIn, RefreshCw, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { AuthModal } from '@/components/auth/AuthModal'
+import { loginUrlFor } from '@/lib/signInGate'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { Choice } from '@/components/workouts/Choice'
 import { INFO_SOFT, PRIMARY_FILL, PRIMARY_SOFT, pillToggleClass, tactileShadow } from '@/components/workouts/questTones'
@@ -257,7 +257,7 @@ export function WeeklyPlanSection() {
   const [coachFailure, setCoachFailure] = useState<{ reason: CoachFailure; message: string; choices: WeeklyPlanChoices } | null>(null)
   /** True when the Coach's answer was unusable and the builder made the week shown. */
   const [fellBack, setFellBack] = useState(false)
-  const [authOpen, setAuthOpen] = useState(false)
+  const goSignIn = () => window.location.assign(loginUrlFor(window.location.pathname))
 
   const today = todayKey()
   const view = useMemo(() => (weekly ? weekView(weekly, today) : null), [weekly, today])
@@ -405,7 +405,7 @@ export function WeeklyPlanSection() {
         <WeeklyPlanForm
           signedIn={signedIn}
           busy={coaching}
-          onSignIn={() => setAuthOpen(true)}
+          onSignIn={goSignIn}
           onPlan={(choices, method) => (current ? setPending({ choices, method }) : plan(choices, method))}
           onCancel={() => {
             setPlanning(false)
@@ -429,7 +429,7 @@ export function WeeklyPlanSection() {
               <CalendarDays className="h-4 w-4" aria-hidden /> ใช้{BUILDER_LABEL}แทน
             </Button>
             {coachFailure.reason === 'signed-out' && (
-              <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setAuthOpen(true)}>
+              <Button size="sm" variant="outline" className="gap-1.5" onClick={goSignIn}>
                 <LogIn className="h-4 w-4" aria-hidden /> เข้าสู่ระบบ
               </Button>
             )}
@@ -442,7 +442,6 @@ export function WeeklyPlanSection() {
         </div>
       )}
 
-      <AuthModal open={authOpen} onOpenChange={setAuthOpen} />
 
       <ConfirmDialog
         open={pending !== null}
