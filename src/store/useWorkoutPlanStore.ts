@@ -2,7 +2,7 @@
 
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { ExerciseEntry, SessionMove, WorkoutPlan } from '@/types'
+import type { EffortRating, ExerciseEntry, SessionMove, WorkoutPlan } from '@/types'
 import { exerciseLabel } from '@/lib/fitness'
 import { planFormat, planFromSession } from '@/lib/workoutPlan'
 import { useNutritionStore } from '@/store/useNutritionStore'
@@ -31,6 +31,8 @@ export interface FinishInput {
   date: string
   minutes: number
   kcal: number
+  /** Optional Effort Rating; left off the Workout Session when skipped. */
+  effort?: EffortRating
 }
 
 export const WORKOUT_PLAN_STORE_KEY = 'finance-workout-plan'
@@ -86,7 +88,7 @@ export const useWorkoutPlanStore = create<WorkoutPlanStore>()(
           )
           return { active: { ...s.active, done } }
         }),
-      finishPlan: ({ date, minutes, kcal }) => {
+      finishPlan: ({ date, minutes, kcal, effort }) => {
         const active = get().active
         if (!active) return
         useNutritionStore.getState().addExercise({
@@ -97,6 +99,7 @@ export const useWorkoutPlanStore = create<WorkoutPlanStore>()(
           kcal,
           moves: sessionMoves(active),
           planFormat: planFormat(active.plan),
+          ...(effort ? { effort } : {}),
         })
         set({ active: null })
       },

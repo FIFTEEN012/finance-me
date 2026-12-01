@@ -150,7 +150,12 @@ export interface ExerciseEntry {
   moves?: SessionMove[]
   /** Format of the Workout Plan this session was done from; absent for a quick log or an older session. */
   planFormat?: PlanFormat
+  /** How hard the session felt; optional, absent when skipped or on an older session. */
+  effort?: EffortRating
 }
+
+/** Effort Rating (ความหนัก): how hard a finished Workout Session felt. */
+export type EffortRating = 'easy' | 'right' | 'hard'
 
 /** One Move as done in a Workout Session. */
 export interface SessionMove {
