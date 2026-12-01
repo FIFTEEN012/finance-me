@@ -195,6 +195,8 @@ export interface WorkoutPlan {
 export interface WeeklyDayRef {
   weeklyPlanId: string
   date: string      // YYYY-MM-DD
+  /** True when the Coach drafted the Weekly Plan: the plan editor then shows the medical notice (ADR-0004). */
+  byCoach?: true
 }
 
 /** What the user chose when planning a week. */

@@ -1,8 +1,9 @@
 'use client'
 
-import { ArrowDown, ArrowUp, ClipboardList, Play, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ClipboardList, Play, Sparkles, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { MedicalNotice } from '@/components/workouts/MoveDetail'
 import { EXERCISES } from '@/lib/fitness'
 import { getMove } from '@/lib/moves'
 import { DEFAULT_PLAN_ACTIVITY, planFormat, planMinutes } from '@/lib/workoutPlan'
@@ -50,6 +51,16 @@ export function PlanEditor({ hasActive }: { hasActive: boolean }) {
         <h3 className="font-black text-slate-800 dark:text-slate-100">แผนของฉัน</h3>
         <p className="num text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-400">ประมาณ {minutes} นาที</p>
       </div>
+
+      {draft.weeklyDay?.byCoach && (
+        <div className="space-y-2">
+          <p className="flex items-start gap-1.5 text-xs text-sky-700 dark:text-sky-300">
+            <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" aria-hidden />
+            <span>Coach (AI) จัดแผนนี้จากท่าในคลังเท่านั้น ตรวจและปรับเซ็ต ครั้ง และเวลาพักให้เหมาะกับตัวเองก่อนเริ่ม</span>
+          </p>
+          <MedicalNotice />
+        </div>
+      )}
 
       <div>
         <label htmlFor="plan-activity" className="mb-1.5 block text-xs font-bold text-slate-500 dark:text-slate-400">

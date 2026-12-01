@@ -210,6 +210,16 @@ describe('Weekly Plan', () => {
     expect(store.openWeeklyDay('2026-12-08')).toBe(false) // a rest day
   })
 
+  it("marks a Coach plan's day as drafted by the Coach, so the editor shows the medical notice", () => {
+    const store = useWorkoutPlanStore.getState()
+    store.setWeeklyPlan({ ...week, source: 'coach' })
+    store.openWeeklyDay('2026-12-09')
+    expect(useWorkoutPlanStore.getState().draft?.weeklyDay).toEqual({ weeklyPlanId: 'week-1', date: '2026-12-09', byCoach: true })
+    // Still marked after the Weekly Plan is replaced by a builder one.
+    store.setWeeklyPlan({ ...week, id: 'week-2' })
+    expect(useWorkoutPlanStore.getState().draft?.weeklyDay?.byCoach).toBe(true)
+  })
+
   it('marks the day done with the Workout Session that finishing its plan logged', () => {
     const store = useWorkoutPlanStore.getState()
     store.setWeeklyPlan(week)
