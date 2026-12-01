@@ -4,9 +4,10 @@ import { ArrowDown, ArrowUp, ClipboardList, Play, Sparkles, Trash2, Undo2 } from
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { MedicalNotice } from '@/components/workouts/MoveDetail'
+import { INFO_SOFT, INFO_TEXT, PRIMARY_SOFT } from '@/components/workouts/questTones'
 import { EXERCISES } from '@/lib/fitness'
 import { getMove } from '@/lib/moves'
-import { DEFAULT_PLAN_ACTIVITY, effortChange, planFormat, planMinutes, withPreviousValues } from '@/lib/workoutPlan'
+import { DEFAULT_PLAN_ACTIVITY, effortChange, planFormat, planMinutes } from '@/lib/workoutPlan'
 import { useWorkoutPlanStore } from '@/store/useWorkoutPlanStore'
 import type { PlanMove, WorkoutPlan } from '@/types'
 
@@ -18,20 +19,21 @@ function clampInt(value: string, min: number, max: number): number {
   return Math.min(max, Math.max(min, n))
 }
 
+/** How each kind of Effort Rating change is shown: arrow, colour and the reason read out. */
+const EFFORT_CHANGE_VIEW = {
+  up: { arrow: '↑ ', tone: PRIMARY_SOFT, why: 'เพิ่มขึ้นเพราะครั้งก่อนรู้สึกง่าย' },
+  down: { arrow: '↓ ', tone: INFO_SOFT, why: 'ลดลงเพราะครั้งก่อนรู้สึกหนัก' },
+  mixed: { arrow: '', tone: PRIMARY_SOFT, why: 'โค้ชปรับจากความหนักครั้งก่อน' },
+} as const
+
 /**
  * The Coach's Effort Rating change to a Move: a badge such as "↑ จาก 3×12"
  * and a button that puts the previous sets and reps/seconds back.
  */
 function EffortChangeRow({ pm, name, onUndo }: { pm: PlanMove; name: string; onUndo: () => void }) {
   if (!pm.previous) return null
-  const change = effortChange(pm)
-  const arrow = change === 'up' ? '↑ ' : change === 'down' ? '↓ ' : ''
+  const { arrow, tone, why } = EFFORT_CHANGE_VIEW[effortChange(pm) ?? 'mixed']
   const from = `${pm.previous.sets}×${pm.previous.count}`
-  const tone =
-    change === 'down'
-      ? 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/40 dark:bg-sky-500/10 dark:text-sky-200'
-      : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-200'
-  const why = change === 'up' ? 'เพิ่มขึ้นเพราะครั้งก่อนรู้สึกง่าย' : change === 'down' ? 'ลดลงเพราะครั้งก่อนรู้สึกหนัก' : 'Coach ปรับจากความหนักครั้งก่อน'
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span
@@ -59,6 +61,7 @@ export function PlanEditor({ hasActive }: { hasActive: boolean }) {
   const draft = useWorkoutPlanStore((s) => s.draft)
   const setDraft = useWorkoutPlanStore((s) => s.setDraft)
   const startPlan = useWorkoutPlanStore((s) => s.startPlan)
+  const undoEffortChange = useWorkoutPlanStore((s) => s.undoEffortChange)
 
   if (!draft || draft.moves.length === 0) {
     return (
@@ -72,7 +75,6 @@ export function PlanEditor({ hasActive }: { hasActive: boolean }) {
   const update = (next: Partial<WorkoutPlan>) => setDraft({ ...draft, ...next })
   const updateMove = (i: number, patch: Partial<PlanMove>) =>
     update({ moves: draft.moves.map((m, j) => (j === i ? { ...m, ...patch } : m)) })
-  const replaceMove = (i: number, next: PlanMove) => update({ moves: draft.moves.map((m, j) => (j === i ? next : m)) })
   const swap = (i: number, j: number) => {
     if (j < 0 || j >= draft.moves.length) return
     const moves = [...draft.moves]
@@ -91,9 +93,9 @@ export function PlanEditor({ hasActive }: { hasActive: boolean }) {
 
       {draft.weeklyDay?.byCoach && (
         <div className="space-y-2">
-          <p className="flex items-start gap-1.5 text-xs text-sky-700 dark:text-sky-300">
+          <p className={`flex items-start gap-1.5 text-xs ${INFO_TEXT}`}>
             <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" aria-hidden />
-            <span>Coach (AI) จัดแผนนี้จากท่าในคลังเท่านั้น ตรวจและปรับเซ็ต ครั้ง และเวลาพักให้เหมาะกับตัวเองก่อนเริ่ม</span>
+            <span>โค้ช (AI) จัดแผนนี้จากท่าในคลังเท่านั้น ตรวจและปรับเซ็ต ครั้ง และเวลาพักให้เหมาะกับตัวเองก่อนเริ่ม</span>
           </p>
           <MedicalNotice />
         </div>
@@ -158,7 +160,7 @@ export function PlanEditor({ hasActive }: { hasActive: boolean }) {
                 </div>
               </div>
               {pm.previous && (
-                <EffortChangeRow pm={pm} name={move?.name ?? pm.moveId} onUndo={() => replaceMove(i, withPreviousValues(pm))} />
+                <EffortChangeRow pm={pm} name={move?.name ?? pm.moveId} onUndo={() => undoEffortChange(i)} />
               )}
               <div className="grid grid-cols-3 gap-2">
                 <label className="text-xs text-slate-500 dark:text-slate-400">

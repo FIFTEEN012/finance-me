@@ -140,7 +140,7 @@ describe.skipIf(!integrationDbUrl())("The Weekly Plan across devices", () => {
     expect(weekly()?.days.filter((d) => d.sessionId)).toHaveLength(1);
   });
 
-  it("keeps the Coach's previous values of a changed Move across devices, next to Moves without them", async () => {
+  it("keeps the Coach's previous values of a changed Move across devices, and an undo of the change", async () => {
     const a = pool.create(ALICE, { startAt: START });
     const b = pool.create(ALICE, { startAt: START });
 
@@ -162,6 +162,18 @@ describe.skipIf(!integrationDbUrl())("The Weekly Plan across devices", () => {
     expect(weekly()).toEqual(coached);
     expect(useWorkoutPlanStore.getState().openWeeklyDay("2026-12-07")).toBe(true);
     expect(useWorkoutPlanStore.getState().draft?.moves.find((m) => m.moveId === "bodyweight-squat")?.previous).toEqual({ sets: 3, count: 12 });
+
+    // Undoing the change on this device keeps the previous values in the Weekly Plan, on every device.
+    b.tick(2_000);
+    const index = useWorkoutPlanStore.getState().draft!.moves.findIndex((m) => m.moveId === "bodyweight-squat");
+    useWorkoutPlanStore.getState().undoEffortChange(index);
+    await b.engine.sync();
+
+    pool.use(a);
+    await a.engine.sync();
+    const undone = weekly()?.days[0].plan.moves.find((m) => m.moveId === "bodyweight-squat");
+    expect(undone).toMatchObject({ sets: 3, count: 12 });
+    expect(undone?.previous).toBeUndefined();
   });
 
   it("is cleared by Reset on every device", async () => {

@@ -1,5 +1,6 @@
 'use client'
 
+import { pillToggleClass } from '@/components/workouts/questTones'
 import { EFFORT_RATINGS } from '@/lib/effortRating'
 import { cn } from '@/lib/utils'
 import type { EffortRating } from '@/types'
@@ -19,12 +20,7 @@ export function EffortChoice({ value, onChange }: { value: EffortRating | undefi
             type="button"
             aria-pressed={active}
             onClick={() => onChange(active ? undefined : o.value)}
-            className={cn(
-              'min-h-9 rounded-full border-2 px-4 py-1 text-sm font-bold transition-colors',
-              active
-                ? 'border-emerald-500 bg-emerald-500 text-white dark:border-emerald-500 dark:bg-emerald-600'
-                : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500/50',
-            )}
+            className={cn(pillToggleClass(active), 'min-h-9 px-4 py-1 text-sm')}
           >
             {o.label}
           </button>

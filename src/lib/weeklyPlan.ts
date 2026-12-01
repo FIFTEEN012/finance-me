@@ -1,6 +1,6 @@
 import type { ExerciseEntry, WeeklyPlan, WeeklyPlanChoices, WeeklyPlanDay, WorkoutPlan } from '@/types'
 import { getMove, type MoveGroup, type TrainingFocus } from '@/lib/moves'
-import { addDays } from '@/lib/supplies'
+import { addDays } from '@/lib/dates'
 import { buildWorkoutPlan } from '@/lib/workoutBuilder'
 import { planMinutes } from '@/lib/workoutPlan'
 
@@ -8,6 +8,8 @@ import { planMinutes } from '@/lib/workoutPlan'
 export const WEEK_LENGTH = 7
 export const MIN_TRAINING_DAYS = 2
 export const MAX_TRAINING_DAYS = 6
+/** How far back the Workout Sessions a Weekly Plan is planned from go (builder and Coach alike). */
+export const RECENT_SESSION_DAYS = 28
 
 /** Body parts taken in turn from one training day to the next, so no two days in a row train the same part. */
 const FOCUS_TURNS: TrainingFocus[] = ['lower', 'upper', 'core', 'cardio', 'full']

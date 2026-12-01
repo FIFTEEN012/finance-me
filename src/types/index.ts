@@ -244,6 +244,13 @@ export type Sex = 'male' | 'female'
 export type DailyActivity = 'sedentary' | 'light' | 'active' | 'very_active'
 export type BodyGoal = 'lose' | 'maintain' | 'gain'
 
+/** The only health-profile facts the Coach may see (spec #39 story 26). */
+export interface CoachProfile {
+  age?: number
+  weightKg?: number
+  goal?: BodyGoal
+}
+
 export interface HealthProfile {
   sex: Sex
   age: number

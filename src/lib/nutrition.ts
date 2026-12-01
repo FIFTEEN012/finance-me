@@ -1,5 +1,5 @@
 import type { FoodEntry, MealType, WaterEntry } from '@/types'
-import { addDays } from '@/lib/supplies'
+import { addDays } from '@/lib/dates'
 import { formatCurrency } from '@/lib/utils'
 
 export const MEALS: { value: MealType; label: string }[] = [

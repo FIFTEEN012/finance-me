@@ -3,10 +3,8 @@ import 'server-only'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import { getDatabase } from '@/db/client'
 import { userRecords } from '@/db/schema'
-import type { BodyGoal, EffortRating, ExerciseEntry, SessionMove } from '@/types'
-import type { CoachProfile } from '@/lib/coachPrompt'
-
-export type { CoachProfile }
+import type { BodyGoal, CoachProfile, EffortRating, ExerciseEntry, SessionMove } from '@/types'
+import { isIsoDate } from '@/lib/dates'
 
 export interface CoachData {
   profile: CoachProfile | null
@@ -16,7 +14,6 @@ export interface CoachData {
 
 const GOALS: BodyGoal[] = ['lose', 'maintain', 'gain']
 const EFFORTS: EffortRating[] = ['easy', 'right', 'hard']
-const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 const positive = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined)
 
@@ -40,7 +37,7 @@ export function coachProfileFrom(data: unknown): CoachProfile | null {
  */
 export function coachSessionFrom(id: string, data: unknown): ExerciseEntry | null {
   const d = (data ?? {}) as Record<string, unknown>
-  if (typeof d.date !== 'string' || !DATE.test(d.date)) return null
+  if (!isIsoDate(d.date)) return null
   const moves: SessionMove[] = []
   if (Array.isArray(d.moves)) {
     for (const m of d.moves as Record<string, unknown>[]) {
