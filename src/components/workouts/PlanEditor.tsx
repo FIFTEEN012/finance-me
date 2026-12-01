@@ -1,11 +1,13 @@
 'use client'
 
-import { ArrowDown, ArrowUp, ClipboardList, Play, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ClipboardList, Play, Sparkles, Trash2, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { MedicalNotice } from '@/components/workouts/MoveDetail'
+import { INFO_SOFT, INFO_TEXT, PRIMARY_SOFT } from '@/components/workouts/questTones'
 import { EXERCISES } from '@/lib/fitness'
 import { getMove } from '@/lib/moves'
-import { DEFAULT_PLAN_ACTIVITY, planFormat, planMinutes } from '@/lib/workoutPlan'
+import { DEFAULT_PLAN_ACTIVITY, effortChange, planFormat, planMinutes } from '@/lib/workoutPlan'
 import { useWorkoutPlanStore } from '@/store/useWorkoutPlanStore'
 import type { PlanMove, WorkoutPlan } from '@/types'
 
@@ -17,11 +19,49 @@ function clampInt(value: string, min: number, max: number): number {
   return Math.min(max, Math.max(min, n))
 }
 
+/** How each kind of Effort Rating change is shown: arrow, colour and the reason read out. */
+const EFFORT_CHANGE_VIEW = {
+  up: { arrow: '↑ ', tone: PRIMARY_SOFT, why: 'เพิ่มขึ้นเพราะครั้งก่อนรู้สึกง่าย' },
+  down: { arrow: '↓ ', tone: INFO_SOFT, why: 'ลดลงเพราะครั้งก่อนรู้สึกหนัก' },
+  mixed: { arrow: '', tone: PRIMARY_SOFT, why: 'โค้ชปรับจากความหนักครั้งก่อน' },
+} as const
+
+/**
+ * The Coach's Effort Rating change to a Move: a badge such as "↑ จาก 3×12"
+ * and a button that puts the previous sets and reps/seconds back.
+ */
+function EffortChangeRow({ pm, name, onUndo }: { pm: PlanMove; name: string; onUndo: () => void }) {
+  if (!pm.previous) return null
+  const { arrow, tone, why } = EFFORT_CHANGE_VIEW[effortChange(pm) ?? 'mixed']
+  const from = `${pm.previous.sets}×${pm.previous.count}`
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span
+        className={`num inline-flex items-center rounded-full border-2 px-2.5 py-0.5 text-xs font-bold tabular-nums ${tone}`}
+        title={why}
+      >
+        {arrow}จาก {from}
+        <span className="sr-only"> ({why})</span>
+      </span>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-7 gap-1 px-2 text-xs text-slate-600 dark:text-slate-300"
+        aria-label={`คืนค่าเดิมของ ${name} (${from})`}
+        onClick={onUndo}
+      >
+        <Undo2 className="h-3.5 w-3.5" aria-hidden /> คืนค่าเดิม
+      </Button>
+    </div>
+  )
+}
+
 /** Edits the draft Workout Plan: change sets, reps/seconds and rest, remove or reorder Moves, straight sets or circuit, then start. */
 export function PlanEditor({ hasActive }: { hasActive: boolean }) {
   const draft = useWorkoutPlanStore((s) => s.draft)
   const setDraft = useWorkoutPlanStore((s) => s.setDraft)
   const startPlan = useWorkoutPlanStore((s) => s.startPlan)
+  const undoEffortChange = useWorkoutPlanStore((s) => s.undoEffortChange)
 
   if (!draft || draft.moves.length === 0) {
     return (
@@ -50,6 +90,16 @@ export function PlanEditor({ hasActive }: { hasActive: boolean }) {
         <h3 className="font-black text-slate-800 dark:text-slate-100">แผนของฉัน</h3>
         <p className="num text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-400">ประมาณ {minutes} นาที</p>
       </div>
+
+      {draft.weeklyDay?.byCoach && (
+        <div className="space-y-2">
+          <p className={`flex items-start gap-1.5 text-xs ${INFO_TEXT}`}>
+            <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" aria-hidden />
+            <span>โค้ช (AI) จัดแผนนี้จากท่าในคลังเท่านั้น ตรวจและปรับเซ็ต ครั้ง และเวลาพักให้เหมาะกับตัวเองก่อนเริ่ม</span>
+          </p>
+          <MedicalNotice />
+        </div>
+      )}
 
       <div>
         <label htmlFor="plan-activity" className="mb-1.5 block text-xs font-bold text-slate-500 dark:text-slate-400">
@@ -109,6 +159,9 @@ export function PlanEditor({ hasActive }: { hasActive: boolean }) {
                   </Button>
                 </div>
               </div>
+              {pm.previous && (
+                <EffortChangeRow pm={pm} name={move?.name ?? pm.moveId} onUndo={() => undoEffortChange(i)} />
+              )}
               <div className="grid grid-cols-3 gap-2">
                 <label className="text-xs text-slate-500 dark:text-slate-400">
                   เซ็ต

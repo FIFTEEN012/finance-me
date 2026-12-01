@@ -168,6 +168,35 @@ describe.skipIf(!integrationDbUrl())("Health records sync across devices", () =>
     }
   });
 
+  it("gives every device a Workout Session's Effort Rating, and leaves sessions without one unchanged", async () => {
+    const app = createAppDevice(network, ALICE, APP_SYNC_KINDS);
+    const other = createDevice(network, ALICE, { kind: "workout-session" });
+    try {
+      const rated = { date: "2026-11-26", activity: "strength", name: "เวท", minutes: 30, kcal: 200, effort: "hard" as const };
+      const older = { date: "2026-11-25", activity: "run", name: "วิ่ง", minutes: 20, kcal: 180 };
+      useNutritionStore.getState().addExercise(rated);
+      useNutritionStore.getState().addExercise(older);
+      const [ratedId, olderId] = useNutritionStore.getState().exercise.map((e) => e.id);
+      await app.engine.sync();
+      await other.engine.sync();
+      const received = other.items() as Record<string, unknown>[];
+      expect(received.find((e) => e.id === ratedId)).toMatchObject({ ...rated, id: ratedId });
+      const olderThere = received.find((e) => e.id === olderId);
+      expect(olderThere).toMatchObject({ ...older, id: olderId });
+      expect(olderThere).not.toHaveProperty("effort");
+
+      other.tick(1_000);
+      other.edit(ratedId, { effort: "easy" });
+      await other.engine.sync();
+      await app.engine.sync();
+      const sessions = useNutritionStore.getState().exercise;
+      expect(sessions.find((e) => e.id === ratedId)?.effort).toBe("easy");
+      expect(sessions.find((e) => e.id === olderId)).not.toHaveProperty("effort");
+    } finally {
+      app.unregister();
+    }
+  });
+
   describe("the health profile (one per user)", () => {
     const profile = {
       sex: "female" as const,

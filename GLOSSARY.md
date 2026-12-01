@@ -61,6 +61,10 @@ _Avoid_: Program, schedule
 The AI that drafts a Weekly Plan from the user's goal, available days, time, equipment, level and recent Workout Sessions. It only chooses Moves from the library and their sets, reps and rest; it never writes how to do a Move.
 _Avoid_: Trainer, assistant
 
+**Plan Builder** (ตัวช่วยจัดชุด):
+The rule-based helper that makes a Workout Plan or a Weekly Plan from the user's choices without AI, and stands in whenever the Coach cannot.
+_Avoid_: Generator, auto-plan, helper
+
 **Effort Rating** (ความหนัก):
 How hard a finished Workout Session felt: easy, right or hard. Optional; the Coach uses it to make the next Weekly Plan harder or easier.
 _Avoid_: RPE, difficulty
