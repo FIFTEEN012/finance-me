@@ -10,6 +10,7 @@ import { MedicalNotice, MoveDetailDialog } from '@/components/workouts/MoveDetai
 import { PlanEditor } from '@/components/workouts/PlanEditor'
 import { ActivePlanChecklist } from '@/components/workouts/ActivePlanChecklist'
 import { WorkoutBuilder } from '@/components/workouts/WorkoutBuilder'
+import { WeeklyPlanSection } from '@/components/workouts/WeeklyPlanSection'
 import { DEFAULT_PLAN_ACTIVITY, planMoveFor } from '@/lib/workoutPlan'
 import { useWorkoutPlanStore } from '@/store/useWorkoutPlanStore'
 import {
@@ -96,8 +97,11 @@ export default function WorkoutsPage() {
       <MedicalNotice />
 
       {active && <ActivePlanChecklist active={active} />}
+      <WeeklyPlanSection />
       <WorkoutBuilder />
-      <PlanEditor hasActive={active !== null} />
+      <div id="plan-editor" className="scroll-mt-20">
+        <PlanEditor hasActive={active !== null} />
+      </div>
 
       <section className="space-y-2">
         <FilterChips label="กลุ่ม" options={MOVE_GROUPS} value={group} onChange={setGroup} />

@@ -18,7 +18,8 @@ import { useNutritionStore } from '@/store/useNutritionStore'
 import { useWorkoutPlanStore } from '@/store/useWorkoutPlanStore'
 import { cn } from '@/lib/utils'
 
-function Choice<T extends string | number>({
+/** A labelled row of single-choice chips. */
+export function Choice<T extends string | number>({
   label,
   options,
   value,

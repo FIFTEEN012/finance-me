@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { WorkoutPlan } from '@/types'
+import type { WeeklyPlan, WorkoutPlan } from '@/types'
 
 const storage = vi.hoisted(() => {
   const data = new Map<string, string>()
@@ -26,7 +26,7 @@ const pushUps: WorkoutPlan = {
 }
 
 beforeEach(() => {
-  useWorkoutPlanStore.setState({ active: null, draft: null })
+  useWorkoutPlanStore.setState({ active: null, draft: null, weekly: null })
   useNutritionStore.setState({ exercise: [] })
 })
 
@@ -176,6 +176,68 @@ describe('repeatSession', () => {
     const quick = { id: 'q', date: '2026-11-24', activity: 'running', name: 'วิ่ง', minutes: 30, kcal: 300, createdAt: '' }
     expect(useWorkoutPlanStore.getState().repeatSession(quick)).toBe(false)
     expect(useWorkoutPlanStore.getState().active).toBeNull()
+  })
+})
+
+const week: WeeklyPlan = {
+  id: 'week-1',
+  startDate: '2026-12-07',
+  choices: { weekdays: [1, 3], minutes: 30, equipment: 'bodyweight', level: 'beginner', goal: 'maintain' },
+  source: 'builder',
+  days: [
+    { date: '2026-12-07', focus: 'upper', plan: pushUps },
+    { date: '2026-12-09', focus: 'core', plan: { activity: 'weights', moves: [{ moveId: 'forearm-plank', sets: 2, count: 30, restSeconds: 30 }] } },
+  ],
+  createdAt: '2026-12-07T08:00:00Z',
+}
+
+describe('Weekly Plan', () => {
+  it('holds one Weekly Plan: planning again replaces it', () => {
+    const store = useWorkoutPlanStore.getState()
+    store.setWeeklyPlan(week)
+    store.setWeeklyPlan({ ...week, id: 'week-2', days: [week.days[1]] })
+    expect(useWorkoutPlanStore.getState().weekly).toMatchObject({ id: 'week-2', days: [week.days[1]] })
+  })
+
+  it("opens a day's Workout Plan in the plan editor", () => {
+    const store = useWorkoutPlanStore.getState()
+    store.setWeeklyPlan(week)
+    expect(store.openWeeklyDay('2026-12-09')).toBe(true)
+    expect(useWorkoutPlanStore.getState().draft).toEqual({
+      ...week.days[1].plan,
+      weeklyDay: { weeklyPlanId: 'week-1', date: '2026-12-09' },
+    })
+    expect(store.openWeeklyDay('2026-12-08')).toBe(false) // a rest day
+  })
+
+  it('marks the day done with the Workout Session that finishing its plan logged', () => {
+    const store = useWorkoutPlanStore.getState()
+    store.setWeeklyPlan(week)
+    store.openWeeklyDay('2026-12-07')
+    // edited in the editor before starting
+    const draft = useWorkoutPlanStore.getState().draft!
+    store.startPlan({ ...draft, moves: draft.moves.slice(0, 1) })
+    useWorkoutPlanStore.getState().toggleSet(0, 0)
+    // a missed Monday done on Thursday still counts for Monday
+    useWorkoutPlanStore.getState().finishPlan({ date: '2026-12-10', minutes: 5, kcal: 30 })
+
+    const [session] = useNutritionStore.getState().exercise
+    const { weekly } = useWorkoutPlanStore.getState()
+    expect(weekly?.days[0].sessionId).toBe(session.id)
+    expect(weekly?.days[1].sessionId).toBeUndefined()
+    expect(session).not.toHaveProperty('weeklyDay')
+  })
+
+  it('does not mark a day of a Weekly Plan that replaced the one the plan came from', () => {
+    const store = useWorkoutPlanStore.getState()
+    store.setWeeklyPlan(week)
+    store.openWeeklyDay('2026-12-07')
+    store.startPlan(useWorkoutPlanStore.getState().draft!)
+    store.setWeeklyPlan({ ...week, id: 'week-2' })
+    useWorkoutPlanStore.getState().finishPlan({ date: '2026-12-07', minutes: 5, kcal: 30 })
+
+    expect(useNutritionStore.getState().exercise).toHaveLength(1)
+    expect(useWorkoutPlanStore.getState().weekly?.days.every((d) => !d.sessionId)).toBe(true)
   })
 })
 

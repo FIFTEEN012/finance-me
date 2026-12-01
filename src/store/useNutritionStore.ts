@@ -29,7 +29,8 @@ interface NutritionStore {
   /** Returns the new entry's id (used to undo it). */
   addWater: (date: string, ml: number) => string
   deleteWater: (id: string) => void
-  addExercise: (input: ExerciseInput) => void
+  /** Logs a Workout Session; returns its id. */
+  addExercise: (input: ExerciseInput) => string
   updateExercise: (id: string, input: ExerciseInput) => void
   deleteExercise: (id: string) => void
   setProfile: (input: ProfileInput) => void
@@ -79,10 +80,11 @@ export const useNutritionStore = create<NutritionStore>()(
         return id
       },
       deleteWater: (id) => set((s) => ({ water: s.water.filter((e) => e.id !== id) })),
-      addExercise: (input) =>
-        set((s) => ({
-          exercise: [...s.exercise, { ...input, id: crypto.randomUUID(), createdAt: new Date().toISOString() }],
-        })),
+      addExercise: (input) => {
+        const id = crypto.randomUUID()
+        set((s) => ({ exercise: [...s.exercise, { ...input, id, createdAt: new Date().toISOString() }] }))
+        return id
+      },
       updateExercise: (id, input) =>
         set((s) => ({ exercise: s.exercise.map((e) => (e.id === id ? { ...e, ...input } : e)) })),
       deleteExercise: (id) => set((s) => ({ exercise: s.exercise.filter((e) => e.id !== id) })),
