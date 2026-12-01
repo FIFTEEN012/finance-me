@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { EXERCISES, estimateBurn, exerciseLabel } from '@/lib/fitness'
 import { ExerciseInput } from '@/store/useNutritionStore'
-import { ExerciseEntry } from '@/types'
+import { EffortRating, ExerciseEntry } from '@/types'
+import { EffortChoice } from '@/components/workouts/EffortChoice'
 
 interface Props {
   open: boolean
@@ -30,6 +31,7 @@ export function ExerciseForm({ open, onOpenChange, date, editing, weightKg, fall
   const [kcal, setKcal] = useState('')
   // Once the user types calories, stop overwriting them with the estimate.
   const [kcalTouched, setKcalTouched] = useState(false)
+  const [effort, setEffort] = useState<EffortRating | undefined>()
 
   useEffect(() => {
     if (!open) return
@@ -39,12 +41,14 @@ export function ExerciseForm({ open, onOpenChange, date, editing, weightKg, fall
       setMinutes(String(editing.minutes))
       setKcal(String(editing.kcal))
       setKcalTouched(true)
+      setEffort(editing.effort)
     } else {
       setActivity('brisk_walk')
       setCustomName('')
       setMinutes('30')
       setKcal('')
       setKcalTouched(false)
+      setEffort(undefined)
     }
   }, [open, editing])
 
@@ -76,6 +80,7 @@ export function ExerciseForm({ open, onOpenChange, date, editing, weightKg, fall
               name: activity === 'other' ? customName.trim() : exerciseLabel(activity),
               minutes: mins,
               kcal: k,
+              effort,
             })
           }}
         >
@@ -125,6 +130,8 @@ export function ExerciseForm({ open, onOpenChange, date, editing, weightKg, fall
               ? 'กิจกรรมอื่นต้องใส่แคลอรี่เอง เช่น ตัวเลขจากนาฬิกาออกกำลังกาย'
               : `ประมาณจากน้ำหนัก ${weight} กก.${weightKg === null ? ' (ค่าตั้งต้น กรอกข้อมูลร่างกายเพื่อให้แม่นขึ้น)' : ''} แก้ตัวเลขเองได้`}
           </p>
+
+          <EffortChoice value={effort} onChange={setEffort} />
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>ยกเลิก</Button>
