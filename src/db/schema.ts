@@ -298,6 +298,26 @@ export const syncResets = pgTable("sync_resets", {
   generation: integer("generation").notNull().default(0),
 });
 
+/* ─── AI Usage ───
+ * One row per account, day and AI kind: how many Gemini requests that account
+ * has reserved that day. A route reserves a unit atomically before calling
+ * Gemini and refunds it when the call fails, so the daily quota holds across
+ * every server instance (an in-memory counter does not). `day` is the
+ * Asia/Bangkok calendar day. */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    ownerId: text("owner_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    day: text("day").notNull(),
+    kind: text("kind").notNull(),
+    count: integer("count").default(0).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.ownerId, table.day, table.kind] }),
+    check("ai_usage_count_nonnegative", sql`${table.count} >= 0`),
+  ],
+);
+
 export const agentIngestionEvents = pgTable(
   "agent_ingestion_events",
   {
@@ -331,4 +351,5 @@ export const schema = {
   agentIngestionEvents,
   userRecords,
   syncResets,
+  aiUsage,
 };

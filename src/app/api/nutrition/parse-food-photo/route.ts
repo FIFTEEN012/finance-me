@@ -1,15 +1,17 @@
 import { GoogleGenAI } from '@google/genai'
 import { NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/server-auth'
-import { checkRateLimit } from '@/lib/rateLimiter'
+import {
+  AI_QUOTA_UNAVAILABLE_MESSAGE,
+  refundAiUsage,
+  reserveAiUsage,
+  retryAfterSeconds,
+} from '@/lib/aiUsage'
 import { foodPhotoConfidences, foodPhotoItemsFrom, MAX_FOOD_PHOTO_ITEMS } from '@/lib/foodPhoto'
 
 export const runtime = 'nodejs'
 
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024
-/** Photo reads allowed per signed-in user in each window. */
-const RATE_LIMIT = 10
-const RATE_WINDOW_MS = 10 * 60 * 1000
 
 function actualImageType(bytes: Uint8Array): string | null {
   if (bytes.length >= 8 && [137, 80, 78, 71, 13, 10, 26, 10].every((value, index) => bytes[index] === value)) return 'image/png'
@@ -77,13 +79,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'ข้อมูลไฟล์ไม่ตรงกับชนิดรูป' }, { status: 415 })
   }
 
-  // Counted only for requests that would reach Gemini.
-  const limit = checkRateLimit(`food-photo:${user.id}`, RATE_LIMIT, RATE_WINDOW_MS)
-  if (!limit.allowed) {
-    const retryAfter = Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000))
+  // Counted only for requests that would reach Gemini. Reserved before the
+  // call so the daily limit holds across server instances; a broken lookup
+  // reads as a Thai "try again", never a 500.
+  const quota = await reserveAiUsage(user.id, 'food-photo').catch((error: unknown) => {
+    console.error('Food photo quota lookup failed:', error)
+    return null
+  })
+  if (!quota) return NextResponse.json({ error: AI_QUOTA_UNAVAILABLE_MESSAGE }, { status: 503 })
+  if (!quota.reserved) {
     return NextResponse.json(
-      { error: 'วิเคราะห์รูปบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่' },
-      { status: 429, headers: { 'Retry-After': String(retryAfter) } },
+      { error: `วิเคราะห์รูปครบ ${quota.limit} รูปในวันนี้แล้ว กรุณาลองใหม่พรุ่งนี้` },
+      { status: 429, headers: { 'Retry-After': String(retryAfterSeconds(quota.resetsAt)) } },
     )
   }
 
@@ -108,6 +115,8 @@ export async function POST(request: Request) {
     if (!response.text) throw new Error('empty response')
     return NextResponse.json({ items: foodPhotoItemsFrom(JSON.parse(response.text)) })
   } catch (error) {
+    // Gemini failed or answered unusably, so the user keeps the quota unit.
+    await refundAiUsage(user.id, 'food-photo', quota.day).catch(() => {})
     const message = error instanceof Error ? error.message : ''
     if (message.includes('429') || message.includes('RESOURCE_EXHAUSTED')) {
       return NextResponse.json({ error: 'โควตา Gemini เต็ม กรุณาลองใหม่ภายหลัง' }, { status: 429 })

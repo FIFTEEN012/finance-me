@@ -1,7 +1,12 @@
 import { GoogleGenAI } from '@google/genai'
 import { NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/server-auth'
-import { checkRateLimit } from '@/lib/rateLimiter'
+import {
+  AI_QUOTA_UNAVAILABLE_MESSAGE,
+  refundAiUsage,
+  reserveAiUsage,
+  retryAfterSeconds,
+} from '@/lib/aiUsage'
 import { readCoachData } from '@/lib/coachData'
 import { checkCoachPlan } from '@/lib/coachPlan'
 import { COACH_FAILED_MESSAGE } from '@/lib/coachClient'
@@ -11,10 +16,6 @@ import { addDays } from '@/lib/dates'
 import { RECENT_SESSION_DAYS } from '@/lib/weeklyPlan'
 
 export const runtime = 'nodejs'
-
-/** Coach plans allowed per signed-in user in each window (spec #39: 5 a day). */
-const RATE_LIMIT = 5
-const RATE_WINDOW_MS = 24 * 60 * 60 * 1000
 
 /**
  * The Coach drafts a Weekly Plan (ADR-0004). Signed-in users only. The server
@@ -40,12 +41,17 @@ export async function POST(request: Request) {
   const apiKey = process.env.GEMINI_API_KEY?.trim()
   if (!apiKey) return NextResponse.json({ error: `โค้ชยังไม่พร้อมใช้งาน ใช้${BUILDER_LABEL}แทนได้` }, { status: 503 })
 
-  const limit = checkRateLimit(`coach:${user.id}`, RATE_LIMIT, RATE_WINDOW_MS)
-  if (!limit.allowed) {
-    const retryAfter = Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000))
+  // Reserved before Gemini so the daily limit holds across server instances.
+  // A broken quota lookup reads as a Thai "try again", never a 500.
+  const quota = await reserveAiUsage(user.id, 'coach').catch((error: unknown) => {
+    console.error('Coach quota lookup failed:', error)
+    return null
+  })
+  if (!quota) return NextResponse.json({ error: AI_QUOTA_UNAVAILABLE_MESSAGE }, { status: 503 })
+  if (!quota.reserved) {
     return NextResponse.json(
-      { error: `ใช้โค้ชครบ ${RATE_LIMIT} ครั้งในวันนี้แล้ว ใช้${BUILDER_LABEL}แทนได้` },
-      { status: 429, headers: { 'Retry-After': String(retryAfter) } },
+      { error: `ใช้โค้ชครบ ${quota.limit} ครั้งในวันนี้แล้ว ใช้${BUILDER_LABEL}แทนได้` },
+      { status: 429, headers: { 'Retry-After': String(retryAfterSeconds(quota.resetsAt)) } },
     )
   }
 
@@ -65,6 +71,9 @@ export async function POST(request: Request) {
     const weekly = checkCoachPlan(response.text ?? '', choices, sessions, startDate)
     return NextResponse.json({ weekly, fallback: weekly.source === 'builder' })
   } catch {
+    // The provider failed, so the user keeps the quota unit. A failed refund
+    // must not replace the error the user sees.
+    await refundAiUsage(user.id, 'coach', quota.day).catch(() => {})
     return NextResponse.json({ error: COACH_FAILED_MESSAGE }, { status: 502 })
   }
 }
