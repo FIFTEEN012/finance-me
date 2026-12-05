@@ -37,6 +37,15 @@ Never point `localhost` at the production database: signing in, syncing, deletin
 
 To start again from fresh production data, reset the `dev` branch from its parent in the Neon console. Sign-in accounts live in the database too, so the same email and password work on `dev`.
 
+### Local PostgreSQL for development
+
+On a machine without Neon access, development can run against a local cluster instead:
+
+- `npm run db:local:start` starts it on port `55433` and prints the `DATABASE_URL` to put in `.env.local`.
+- `npm run db:local:stop` stops it, `npm run db:local:status` reports whether it runs.
+- The data directory is outside the project and outside `%TEMP%` (`%LOCALAPPDATA%\finance-app\pgdata` on Windows), so it survives reboots and is never synced by OneDrive. Override with `LOCAL_PG_DATA`, `LOCAL_PG_PORT` or `PG_BIN`.
+- Run `npm run db:migrate` once after the first start. The cluster has no accounts: sign up again locally.
+
 ## Gemini API key
 
 Reading a food photo uses Gemini (`gemini-3.5-flash-lite`). Create an API key in [Google AI Studio](https://aistudio.google.com/app/apikey), then set `GEMINI_API_KEY` in `.env.local` for local use and in the Vercel project's server-side environment variables for deployment. Restart the development server after setting the key. Do not prefix the variable with `NEXT_PUBLIC_`. Google's [unpaid API terms](https://ai.google.dev/gemini-api/terms) advise against submitting sensitive or personal information on the free tier.

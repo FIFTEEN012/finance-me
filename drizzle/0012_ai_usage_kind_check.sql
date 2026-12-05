@@ -1,0 +1,1 @@
+ALTER TABLE "ai_usage" ADD CONSTRAINT "ai_usage_kind_allowed" CHECK ("ai_usage"."kind" in ('coach', 'food-photo'));
