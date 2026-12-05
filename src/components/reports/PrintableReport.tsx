@@ -150,7 +150,7 @@ export function PrintableReport({ open, onOpenChange, year, month }: PrintableRe
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl w-full max-h-[90vh] overflow-y-auto p-0 gap-0 print:max-w-none print:max-h-none print:overflow-visible print:border-0 print:shadow-none print:rounded-none">
+      <DialogContent showCloseButton={false} className="max-w-4xl w-full max-h-[90vh] overflow-y-auto p-0 gap-0 print:max-w-none print:max-h-none print:overflow-visible print:border-0 print:shadow-none print:rounded-none">
         {/* Toolbar — hidden during print */}
         <div className="no-print sticky top-0 z-10 flex items-center justify-between px-6 py-3 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800">
           <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -162,6 +162,8 @@ export function PrintableReport({ open, onOpenChange, year, month }: PrintableRe
               พิมพ์ / บันทึก PDF
             </Button>
             <button
+              type="button"
+              aria-label="ปิด"
               onClick={() => onOpenChange(false)}
               className="p-1.5 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
             >
