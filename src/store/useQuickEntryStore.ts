@@ -3,12 +3,22 @@
 import { create } from 'zustand'
 import type { HealthFormId } from '@/lib/quickEntry'
 import type { QuickEntrySaved } from '@/lib/saveQuickEntry'
+import type { SupplyExpenseOffer } from '@/lib/supplyExpense'
 
 /** A just-saved Food Expense the user chose "เพิ่มอาหารที่กิน" for. */
 export interface QuickEntryFoodTarget {
   categoryName: string
   /** The saved Quick Entry (its addFood, and undo for the toast shown after). */
   saved: QuickEntrySaved
+}
+
+/** A just-saved Supply Expense the user chose "เพิ่มของใช้" for. */
+export interface SupplyExpenseTarget {
+  offer: SupplyExpenseOffer
+  /** The Supply form's starting values, taken when it was opened. */
+  initial: ReturnType<SupplyExpenseOffer['defaults']>
+  /** Brings the confirmation back, naming the Supply just added if there is one. */
+  confirm: (added?: string) => void
 }
 
 interface QuickEntryStore {
@@ -18,6 +28,9 @@ interface QuickEntryStore {
   /** The "เพิ่มอาหารที่กิน" dialog is open for this Food Expense. */
   foodTarget: QuickEntryFoodTarget | null
   setFoodTarget: (target: QuickEntryFoodTarget | null) => void
+  /** The "เพิ่มของใช้" form is open for this Supply Expense. */
+  supplyTarget: SupplyExpenseTarget | null
+  setSupplyTarget: (target: SupplyExpenseTarget | null) => void
   /** The form open from the Health Tab. */
   healthForm: HealthFormId | null
   setHealthForm: (form: HealthFormId | null) => void
@@ -28,6 +41,8 @@ export const useQuickEntryStore = create<QuickEntryStore>()((set) => ({
   setOpen: (open) => set({ open }),
   foodTarget: null,
   setFoodTarget: (foodTarget) => set({ foodTarget }),
+  supplyTarget: null,
+  setSupplyTarget: (supplyTarget) => set({ supplyTarget }),
   healthForm: null,
   setHealthForm: (healthForm) => set({ healthForm }),
 }))

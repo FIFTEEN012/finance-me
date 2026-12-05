@@ -12,6 +12,7 @@ import { useRecurringStore } from '@/store/useRecurringStore'
 import { useDebtStore } from '@/store/useDebtStore'
 import { useWorkoutPlanStore } from '@/store/useWorkoutPlanStore'
 import { useSupplyStore } from '@/store/useSupplyStore'
+import { useSupplyCategoryStore } from '@/store/useSupplyCategoryStore'
 import { useNutritionStore } from '@/store/useNutritionStore'
 import { getAppSyncEngine } from '@/lib/sync/appEngine'
 import {
@@ -41,6 +42,7 @@ const PERSISTED_STORES: ResettableStore[] = [
   useDebtStore,
   useWorkoutPlanStore,
   useSupplyStore,
+  useSupplyCategoryStore,
   useNutritionStore,
   useRecurringStore,
 ] as unknown as ResettableStore[]

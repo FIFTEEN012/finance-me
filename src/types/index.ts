@@ -108,6 +108,8 @@ export interface SupplyItem {
   shape?: SupplyShape
   /** The user's own guess at how many days it lasts, used until the Product has history. */
   expectedDays?: number
+  /** Id of the Supply Expense (expense Transaction) this Supply was bought with, if any. */
+  supplyExpenseId?: string
   createdAt: string
 }
 

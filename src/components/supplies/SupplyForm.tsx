@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label'
 import { todayKey } from '@/lib/recurring'
 import { FillGauge } from '@/components/shared/FillGauge'
 import { daysBetween } from '@/lib/dates'
-import { formatDuration, guessShape, SUPPLY_SHAPES, supplyShape } from '@/lib/supplies'
+import { formatDuration, guessShape, productDefaults, productNames, SUPPLY_SHAPES, supplyShape } from '@/lib/supplies'
 import { cn } from '@/lib/utils'
 import { SupplyInput } from '@/store/useSupplyStore'
 import { SupplyItem, SupplyShape } from '@/types'
@@ -73,19 +73,26 @@ interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
   editing: SupplyItem | null
-  knownNames: string[]
+  /** Supplies recorded before: their names are suggested and a repeat Product fills itself in. */
+  history: SupplyItem[]
+  /** What a new Supply starts with, e.g. from its Supply Expense. */
+  initial?: { startDate: string; price?: number }
   onSubmit: (input: SupplyInput) => void
 }
 
-export function SupplyForm({ open, onOpenChange, editing, knownNames, onSubmit }: Props) {
-  const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<FormValues>({
+export function SupplyForm({ open, onOpenChange, editing, history, initial, onSubmit }: Props) {
+  const { register, handleSubmit, reset, watch, setValue, getValues, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
   })
   // Until the user picks a shape, keep guessing it from the name.
   const [shapePicked, setShapePicked] = useState(false)
+  const knownNames = useMemo(() => productNames(history), [history])
+  // The expected days filled from an earlier Product, so they can be taken back if the name changes.
+  const filledDays = useRef<number | null>(null)
 
   useEffect(() => {
     if (!open) return
+    filledDays.current = null
     setShapePicked(!!editing?.shape)
     reset(editing
       ? {
@@ -101,15 +108,26 @@ export function SupplyForm({ open, onOpenChange, editing, knownNames, onSubmit }
           expectedDays: editing.expectedDays ?? NaN,
         }
       : {
-          name: '', startDate: todayKey(), finished: false, finishedDate: todayKey(), price: NaN, quantity: NaN,
-          unit: '', note: '', shape: guessShape(''), expectedDays: NaN,
+          name: '', startDate: initial?.startDate ?? todayKey(), finished: false, finishedDate: todayKey(),
+          price: initial?.price ?? NaN, quantity: NaN, unit: '', note: '', shape: guessShape(''), expectedDays: NaN,
         })
-  }, [open, editing, reset])
+  }, [open, editing, initial, reset])
 
   const name = watch('name')
   const shape = watch('shape')
+  const earlier = !editing && name ? productDefaults(name, history) : null
   const nameField = register('name', {
-    onChange: (e) => { if (!shapePicked) setValue('shape', guessShape(e.target.value)) },
+    onChange: (e) => {
+      const match = editing ? null : productDefaults(e.target.value, history)
+      if (!shapePicked) setValue('shape', match?.shape ?? guessShape(e.target.value))
+      if (editing) return
+      // Leave expected days the user typed themselves.
+      const days = getValues('expectedDays')
+      if (days === undefined || Number.isNaN(days) || days === filledDays.current) {
+        filledDays.current = match?.expectedDays ?? null
+        setValue('expectedDays', match?.expectedDays ?? NaN)
+      }
+    },
   })
 
   const finished = watch('finished')
@@ -165,7 +183,9 @@ export function SupplyForm({ open, onOpenChange, editing, knownNames, onSubmit }
               })}
             </div>
             {!shapePicked && name?.trim() && (
-              <p className="text-xs text-gray-500 dark:text-white/50 mt-1">เดาจากชื่อให้แล้ว กดเลือกเองได้</p>
+              <p className="text-xs text-gray-500 dark:text-white/50 mt-1">
+                {earlier ? 'ใช้ตามที่เคยซื้อ กดเลือกเองได้' : 'เดาจากชื่อให้แล้ว กดเลือกเองได้'}
+              </p>
             )}
           </div>
 

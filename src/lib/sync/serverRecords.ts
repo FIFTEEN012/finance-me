@@ -6,6 +6,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import * as schema from '@/db/schema'
 import { financeCategories, syncResets, userRecords } from '@/db/schema'
 import { defaultCategories } from '@/lib/defaultCategories'
+import { DEFAULT_SUPPLY_CATEGORY_ID, DEFAULT_SUPPLY_CATEGORY_NAME } from '@/lib/supplyCategory'
 import {
   DEFAULT_PULL_LIMIT,
   OWN_TABLE_KINDS,
@@ -174,6 +175,33 @@ const SOURCES: Source[] = [
 ]
 
 /**
+ * Gives an account from before "ของใช้" was a default Category that Category,
+ * once. The row is the memory of it: a user who deletes it leaves a tombstone,
+ * and one who already has their own "ของใช้" gets a tombstone straight away, so
+ * no device can add a second one. An account that never held a default
+ * category is left alone: it is new, and its first device uploads them.
+ */
+async function addDefaultSupplyCategory(tx: Tx, ownerId: string) {
+  const t = financeCategories
+  const [seen] = await tx
+    .select({ id: t.id })
+    .from(t)
+    .where(and(eq(t.ownerId, ownerId), eq(t.id, DEFAULT_SUPPLY_CATEGORY_ID)))
+  if (seen) return
+  const existing = await tx.select({ id: t.id, name: t.name, deletedAt: t.deletedAt }).from(t).where(eq(t.ownerId, ownerId))
+  if (!existing.some((c) => defaultCategories.some((d) => d.id === c.id))) return
+
+  const hasOwn = existing.some((c) => c.deletedAt === null && c.name.trim() === DEFAULT_SUPPLY_CATEGORY_NAME)
+  const category = defaultCategories.find((c) => c.id === DEFAULT_SUPPLY_CATEGORY_ID)!
+  const row = TABLE_KINDS.category.toRow(category as unknown as Record<string, unknown>)!
+  // The oldest edit time: any edit or delete the user makes beats it.
+  await tx
+    .insert(t)
+    .values({ ...row, ...syncStamp(new Date(0), hasOwn), ownerId, id: category.id } as never)
+    .onConflictDoNothing()
+}
+
+/**
  * Records of `ownerId` received after `since` (all when absent), tombstones
  * included, at most `limit` per page; `next` is set while more follow.
  */
@@ -192,6 +220,7 @@ export async function pullRecords(
       token = resumed
     } else {
       const [{ now }] = await tx.execute<{ now: Date | string }>(sql`select now() as now`)
+      await addDefaultSupplyCategory(tx, ownerId)
       const { generation } = await lastReset(tx, ownerId)
       const cursor = new Date(new Date(now).getTime() - CURSOR_OVERLAP_MS).toISOString()
       token = { since, cursor, generation, source: 0 }
@@ -356,6 +385,8 @@ export async function pushChanges(
     await lockOwner(tx, ownerId, 'push')
     const { generation, resetAt } = await lastReset(tx, ownerId)
     const queuedBeforeReset = resetAt !== null && knownGeneration !== undefined && knownGeneration < generation
+    // Before the changes: a fresh browser's upload must not add a second "ของใช้".
+    await addDefaultSupplyCategory(tx, ownerId)
     const results: PushResult[] = []
     for (const change of changes) {
       if (!isStoredChange(change)) {
