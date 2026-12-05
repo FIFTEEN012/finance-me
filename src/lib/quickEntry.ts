@@ -65,6 +65,23 @@ const MAX_WHOLE_DIGITS = 9
 /** Quick Entry records expenses and income only (no transfers). */
 export type QuickEntryType = 'EXPENSE' | 'INCOME'
 
+/** The Quick Entry toggle: the two money wheels and the Health Tab. */
+export type QuickEntryTab = QuickEntryType | 'HEALTH'
+
+/** The Health Tab's wheel, in order (see GLOSSARY): keys 1–5 pick by position. */
+export const HEALTH_ITEMS = [
+  { id: 'food', label: 'อาหาร แคลอรี่' },
+  { id: 'water', label: 'น้ำ' },
+  { id: 'workout', label: 'ออกกำลังกาย' },
+  { id: 'moves', label: 'ท่าออกกำลังกาย' },
+  { id: 'supply', label: 'ของใช้' },
+] as const
+
+export type HealthItemId = (typeof HEALTH_ITEMS)[number]['id']
+
+/** Health Tab items that open a form; the Move library item navigates instead. */
+export type HealthFormId = Exclude<HealthItemId, 'moves'>
+
 /** What the user has chosen in Quick Entry so far. */
 export interface QuickEntryDraft {
   type: QuickEntryType
@@ -126,7 +143,7 @@ export interface WheelLayout {
   label: WheelItemSize['label']
   /** Height of the arc above the + centre. */
   arcHeight: number
-  /** The รายจ่าย | รายรับ toggle above the arc. `bottom` is from the bottom of the viewport (px). */
+  /** The Quick Entry tab toggle above the arc. `bottom` is from the bottom of the viewport (px). */
   controls: { bottom: number; height: number }
 }
 

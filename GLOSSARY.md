@@ -8,6 +8,9 @@ A personal finance app that also tracks everyday health (food, water, exercise) 
 Recording an expense or income by picking a category, typing the amount and saving; the date is today unless changed and the description is the category's name unless a note is added.
 _Avoid_: Quick add (ambiguous), Sentence Entry (removed)
 
+**Health Tab** (สุขภาพ & ของใช้):
+The third choice of **Quick Entry** beside expense and income, for recording things that are not money (food, water, a **Workout Session**, a **Supply**) and for opening the **Move** library.
+
 ## Food and money
 
 **Food Entry** (รายการอาหาร):

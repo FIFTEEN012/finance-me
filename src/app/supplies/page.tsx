@@ -13,7 +13,7 @@ import { FinishSupplyDialog } from '@/components/supplies/FinishSupplyDialog'
 import { SupplyInput, useSupplyStore } from '@/store/useSupplyStore'
 import { todayKey } from '@/lib/recurring'
 import { FillGauge } from '@/components/shared/FillGauge'
-import { dailyUsage, forecast, formatAmount, formatDuration, productKey, remaining, supplyShape, usageDays } from '@/lib/supplies'
+import { dailyUsage, forecast, formatAmount, formatDuration, productKey, productNames, remaining, supplyShape, usageDays } from '@/lib/supplies'
 import { SupplyItem } from '@/types'
 import { cn, formatCurrency } from '@/lib/utils'
 
@@ -55,11 +55,7 @@ export default function SuppliesPage() {
     () => items.filter((i) => i.finishedDate).sort((a, b) => (b.finishedDate as string).localeCompare(a.finishedDate as string)),
     [items],
   )
-  const knownNames = useMemo(() => {
-    const byKey = new Map<string, string>()
-    for (const item of items) byKey.set(productKey(item.name), item.name)
-    return [...byKey.values()].sort((a, b) => a.localeCompare(b, 'th'))
-  }, [items])
+  const knownNames = useMemo(() => productNames(items), [items])
 
   const openNew = () => { setEditing(null); setFormOpen(true) }
   const openEdit = (item: SupplyItem) => { setEditing(item); setFormOpen(true) }

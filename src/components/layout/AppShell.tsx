@@ -8,6 +8,7 @@ import { Topbar } from './Topbar'
 import { BottomNav } from './BottomNav'
 import { QuickEntry, QuickEntryButton } from '@/components/quick-entry/QuickEntry'
 import { QuickEntryFoodDialog } from '@/components/quick-entry/QuickEntryFoodDialog'
+import { QuickEntryHealthDialogs } from '@/components/quick-entry/QuickEntryHealthDialogs'
 import { GlobalSearch } from '@/components/shared/GlobalSearch'
 import { OnboardingWizard } from '@/components/shared/OnboardingWizard'
 import { PwaRegister } from '@/components/shared/PwaRegister'
@@ -123,6 +124,7 @@ function SignedInShell({ children }: { children: React.ReactNode }) {
 
       <QuickEntry />
       <QuickEntryFoodDialog />
+      <QuickEntryHealthDialogs />
       <GlobalSearch />
       {hydrated && !onboardingCompleted && <OnboardingWizard />}
       <PwaRegister />

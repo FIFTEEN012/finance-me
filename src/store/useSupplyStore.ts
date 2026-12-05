@@ -9,7 +9,8 @@ export type SupplyInput = Pick<SupplyItem, 'name' | 'startDate' | 'finishedDate'
 
 interface SupplyStore {
   items: SupplyItem[]
-  addItem: (input: SupplyInput) => void
+  /** Returns the new item's id (used to undo it). */
+  addItem: (input: SupplyInput) => string
   updateItem: (id: string, input: SupplyInput) => void
   deleteItem: (id: string) => void
   markFinished: (id: string, finishedDate: string) => void
@@ -23,10 +24,13 @@ export const useSupplyStore = create<SupplyStore>()(
   persist(
     (set, get) => ({
       items: [],
-      addItem: (input) =>
+      addItem: (input) => {
+        const id = crypto.randomUUID()
         set((s) => ({
-          items: [...s.items, { ...input, id: crypto.randomUUID(), createdAt: new Date().toISOString() }],
-        })),
+          items: [...s.items, { ...input, id, createdAt: new Date().toISOString() }],
+        }))
+        return id
+      },
       updateItem: (id, input) =>
         set((s) => ({
           items: s.items.map((item) => (item.id === id ? { ...item, ...input } : item)),

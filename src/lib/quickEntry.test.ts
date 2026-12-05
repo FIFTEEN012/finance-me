@@ -7,6 +7,7 @@ import {
   pressAmountKey,
   quickEntryKeyAction,
   wheelLayout,
+  HEALTH_ITEMS,
 } from './quickEntry'
 
 function cat(id: string, type: TransactionType = 'EXPENSE'): Category {
@@ -218,4 +219,40 @@ describe('desktop keys', () => {
     expect(on('amount', 'Enter', true)).toEqual({ kind: 'save' })
     expect(on('amount', 'Escape', true)).toEqual({ kind: 'close' })
   })
+})
+
+describe('the Health Tab', () => {
+  it('offers food, water, a Workout Session, the Move library and a Supply, in that order', () => {
+    expect(HEALTH_ITEMS.map((i) => i.id)).toEqual(['food', 'water', 'workout', 'moves', 'supply'])
+    expect(HEALTH_ITEMS.map((i) => i.label)).toEqual(['อาหาร แคลอรี่', 'น้ำ', 'ออกกำลังกาย', 'ท่าออกกำลังกาย', 'ของใช้'])
+  })
+
+  it('is picked with keys 1–5, like the money wheels', () => {
+    const picked = ['1', '2', '3', '4', '5'].map((key) => {
+      const action = quickEntryKeyAction({ stage: 'wheel', key, typing: false, modifier: false })
+      return action?.kind === 'pick' ? HEALTH_ITEMS[action.index]?.id : null
+    })
+    expect(picked).toEqual(['food', 'water', 'workout', 'moves', 'supply'])
+  })
+
+  for (const screen of [
+    { name: 'phone 375×667', width: 375, height: 667, anchorBottom: 70 },
+    { name: 'desktop 1280×800', width: 1280, height: 800, anchorBottom: 52 },
+  ]) {
+    it(`keeps its five items fully on screen without overlapping on a ${screen.name}`, () => {
+      const layout = wheelLayout({ count: HEALTH_ITEMS.length, ...screen })
+      const lefts = layout.items.map((i) => screen.width / 2 + i.dx - layout.itemWidth / 2)
+      for (const left of lefts) {
+        expect(left).toBeGreaterThanOrEqual(8)
+        expect(left + layout.itemWidth).toBeLessThanOrEqual(screen.width - 8)
+      }
+      for (let i = 0; i < layout.items.length; i++) {
+        for (let j = i + 1; j < layout.items.length; j++) {
+          const a = layout.items[i]
+          const b = layout.items[j]
+          expect(Math.abs(a.dx - b.dx) >= layout.itemWidth || Math.abs(a.dy - b.dy) >= layout.itemHeight).toBe(true)
+        }
+      }
+    })
+  }
 })
