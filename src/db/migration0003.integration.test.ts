@@ -5,6 +5,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { defaultCategories } from "@/lib/defaultCategories";
 import { createTestDb, insertUser, integrationDbUrl, type TestDb } from "@/test/pgTestDb";
 
+/** The defaults that existed at migration 0003; "ของใช้" came later, without a migration. */
+const defaultsAt0003 = defaultCategories.filter((c) => c.id !== "cat-expense-10");
+
 const TABLES = [
   "finance_categories",
   "finance_budgets",
@@ -60,7 +63,7 @@ describe.skipIf(!integrationDbUrl())("migration 0003 on a database populated at 
       const [{ n }] = await sql<{ n: number }[]>`
         SELECT count(*)::int AS n FROM ${sql(table)} WHERE owner_id = ${OWNER}`;
       // The backfill adds the 14 defaults for the owner on top of the one pre-existing category.
-      expect(n, table).toBe(table === "finance_categories" ? 1 + defaultCategories.length : 1);
+      expect(n, table).toBe(table === "finance_categories" ? 1 + defaultsAt0003.length : 1);
 
       const pk = await sql<{ name: string; columns: string[] }[]>`
         SELECT c.conname AS name,
@@ -79,7 +82,7 @@ type CategoryRow = { id: string; name: string; type: string; icon: string; color
 
 describe.skipIf(!integrationDbUrl())("migration 0003 default-category backfill", () => {
   let t: TestDb | undefined;
-  const expected: CategoryRow[] = defaultCategories
+  const expected: CategoryRow[] = defaultsAt0003
     .map(({ id, name, type, icon, color }) => ({ id, name, type, icon, color }))
     .sort((a, b) => a.id.localeCompare(b.id));
   const CUSTOM_NAME = "อาหารของฉัน";
@@ -105,7 +108,7 @@ describe.skipIf(!integrationDbUrl())("migration 0003 default-category backfill",
     const { db, sql } = t;
     for (const id of Object.values(USERS)) await insertUser(db, id);
 
-    for (const c of defaultCategories) {
+    for (const c of defaultsAt0003) {
       const name = c.id === "cat-expense-1" ? CUSTOM_NAME : c.name;
       await sql`INSERT INTO finance_categories (id, owner_id, name, type, icon, color, is_default)
         VALUES (${c.id}, ${USERS.A}, ${name}, ${c.type}, ${c.icon}, ${c.color}, true)`;
@@ -123,7 +126,7 @@ describe.skipIf(!integrationDbUrl())("migration 0003 default-category backfill",
   });
 
   it("gives every existing user the 14 default categories", async () => {
-    expect(defaultCategories).toHaveLength(14);
+    expect(defaultsAt0003).toHaveLength(14);
     const { sql } = t!;
     for (const [label, owner] of Object.entries(USERS)) {
       const rows = await defaultsOf(sql, owner);

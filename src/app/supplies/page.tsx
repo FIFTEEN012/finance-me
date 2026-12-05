@@ -13,7 +13,7 @@ import { FinishSupplyDialog } from '@/components/supplies/FinishSupplyDialog'
 import { SupplyInput, useSupplyStore } from '@/store/useSupplyStore'
 import { todayKey } from '@/lib/recurring'
 import { FillGauge } from '@/components/shared/FillGauge'
-import { dailyUsage, forecast, formatAmount, formatDuration, productKey, productNames, remaining, supplyShape, usageDays } from '@/lib/supplies'
+import { dailyUsage, forecast, formatAmount, formatDuration, productKey, remaining, supplyShape, usageDays } from '@/lib/supplies'
 import { SupplyItem } from '@/types'
 import { cn, formatCurrency } from '@/lib/utils'
 
@@ -55,7 +55,6 @@ export default function SuppliesPage() {
     () => items.filter((i) => i.finishedDate).sort((a, b) => (b.finishedDate as string).localeCompare(a.finishedDate as string)),
     [items],
   )
-  const knownNames = useMemo(() => productNames(items), [items])
 
   const openNew = () => { setEditing(null); setFormOpen(true) }
   const openEdit = (item: SupplyItem) => { setEditing(item); setFormOpen(true) }
@@ -237,7 +236,7 @@ export default function SuppliesPage() {
         </>
       )}
 
-      <SupplyForm open={formOpen} onOpenChange={setFormOpen} editing={editing} knownNames={knownNames} onSubmit={handleSubmit} />
+      <SupplyForm open={formOpen} onOpenChange={setFormOpen} editing={editing} history={items} onSubmit={handleSubmit} />
       <FinishSupplyDialog item={finishing} onOpenChange={(open) => { if (!open) setFinishing(null) }} onConfirm={handleFinish} />
       <ConfirmDialog
         open={!!deleting}

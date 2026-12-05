@@ -1,5 +1,6 @@
 import type { StoreApi } from 'zustand'
 import { useSettingsStore } from '@/store/useSettingsStore'
+import { useSupplyCategoryStore } from '@/store/useSupplyCategoryStore'
 import { useWorkoutPlanStore } from '@/store/useWorkoutPlanStore'
 import type { RecordKind } from './contract'
 import type { RecordData, SyncKindAdapter } from './engine'
@@ -54,3 +55,6 @@ export const workoutPlanKind = fieldsKind('workout-plan', useWorkoutPlanStore, [
  * done does not collide with ticks on the in-progress plan.
  */
 export const weeklyPlanKind = fieldsKind('weekly-plan', useWorkoutPlanStore, ['weekly'])
+
+/** The Categories the user marked as Supply Categories. */
+export const supplyCategoriesKind = fieldsKind('supply-categories', useSupplyCategoryStore, ['markedIds'])

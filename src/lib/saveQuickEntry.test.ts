@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { Category } from '@/types'
 import { useTransactionStore } from '@/store/useTransactionStore'
 import { useNutritionStore } from '@/store/useNutritionStore'
+import { useSupplyStore } from '@/store/useSupplyStore'
+import { useSupplyCategoryStore } from '@/store/useSupplyCategoryStore'
 import { saveQuickEntry } from './saveQuickEntry'
 
 const food: Category = { id: 'cat-expense-1', name: 'อาหาร', type: 'EXPENSE', icon: 'utensils', color: '#f00', isDefault: true }
@@ -10,6 +12,8 @@ const travel: Category = { id: 'cat-expense-2', name: 'เดินทาง', t
 beforeEach(() => {
   useTransactionStore.setState({ transactions: [] })
   useNutritionStore.setState({ food: [], water: [], exercise: [], profile: null })
+  useSupplyStore.setState({ items: [] })
+  useSupplyCategoryStore.setState({ markedIds: null })
 })
 
 describe('saving a Quick Entry', () => {
@@ -105,5 +109,94 @@ describe('undoing a Quick Entry with food added', () => {
 
     expect(() => saved.addFood!([{ name: 'ข้าวมันไก่', kcal: 600, meal: 'lunch' }])).toThrow('รายการนี้ถูกลบไปแล้ว')
     expect(useNutritionStore.getState().food).toHaveLength(0)
+  })
+})
+
+const household: Category = { id: 'cat-expense-10', name: 'ของใช้', type: 'EXPENSE', icon: 'ShoppingBag', color: '#14b8a6', isDefault: true }
+const paste = { name: 'ยาสีฟัน', startDate: '2026-11-29', price: 89 }
+
+const saveHousehold = (amount = '200') => saveQuickEntry({ type: 'EXPENSE', category: household, amount, date: '2026-11-29', note: '' })
+const supplies = () => useSupplyStore.getState().items
+
+describe('Quick Entry in a Supply Category', () => {
+  it('offers to add Supplies, several linked to the one Supply Expense', () => {
+    const saved = saveHousehold()
+
+    saved.supply!.add(paste)
+    saved.supply!.add({ ...paste, name: 'สบู่', price: 40 })
+
+    expect(supplies()).toMatchObject([
+      { name: 'ยาสีฟัน', price: 89, supplyExpenseId: saved.id },
+      { name: 'สบู่', price: 40, supplyExpenseId: saved.id },
+    ])
+  })
+
+  it('does not offer it for other categories, or for income', () => {
+    expect(saveQuickEntry({ type: 'EXPENSE', category: travel, amount: '60', date: '2026-11-29', note: '' }).supply).toBeUndefined()
+    useSupplyCategoryStore.setState({ markedIds: ['salary'] })
+    const salary: Category = { ...household, id: 'salary', type: 'INCOME' }
+    expect(saveQuickEntry({ type: 'INCOME', category: salary, amount: '60', date: '2026-11-29', note: '' }).supply).toBeUndefined()
+  })
+
+  it("follows the user's marks", () => {
+    useSupplyCategoryStore.setState({ markedIds: [travel.id] })
+
+    expect(saveQuickEntry({ type: 'EXPENSE', category: travel, amount: '60', date: '2026-11-29', note: '' }).supply).toBeDefined()
+    expect(saveHousehold().supply).toBeUndefined()
+  })
+
+  it('starts the first Supply at the whole amount, on the expense date', () => {
+    expect(saveHousehold().supply!.defaults()).toEqual({ startDate: '2026-11-29', price: 200 })
+  })
+
+  it('starts the next one at what is not yet on a Supply', () => {
+    const saved = saveHousehold()
+    saved.supply!.add(paste)
+    expect(saved.supply!.defaults().price).toBe(111)
+
+    saved.supply!.add({ ...paste, price: 111 })
+    expect(saved.supply!.defaults().price).toBeUndefined()
+  })
+
+  it('adds nothing once the Supply Expense is gone', () => {
+    const saved = saveHousehold()
+    useTransactionStore.getState().deleteTransaction(saved.id)
+
+    expect(() => saved.supply!.add(paste)).toThrow('รายการนี้ถูกลบไปแล้ว')
+    expect(supplies()).toHaveLength(0)
+  })
+})
+
+describe('undoing a Quick Entry with Supplies added', () => {
+  it('removes the Supplies added from it with the Supply Expense', () => {
+    const saved = saveHousehold()
+    saved.supply!.add(paste)
+
+    saved.undo()
+
+    expect(useTransactionStore.getState().transactions).toHaveLength(0)
+    expect(supplies()).toHaveLength(0)
+  })
+
+  it('keeps other Supplies linked to it, unlinked', () => {
+    const saved = saveHousehold()
+    saved.supply!.add(paste)
+    useSupplyStore.getState().addItemForExpense(saved.id, { ...paste, name: 'แชมพู' })
+
+    saved.undo()
+
+    expect(supplies()).toMatchObject([{ name: 'แชมพู' }])
+    expect(supplies()[0].supplyExpenseId).toBeUndefined()
+  })
+
+  it('keeps the Supplies when the Supply Expense is deleted instead', () => {
+    const saved = saveHousehold()
+    saved.supply!.add(paste)
+
+    useTransactionStore.getState().deleteTransaction(saved.id)
+
+    expect(saved.undo()).toEqual({ undone: false, message: 'รายการนี้ถูกลบไปแล้ว' })
+    expect(supplies()).toMatchObject([{ name: 'ยาสีฟัน' }])
+    expect(supplies()[0].supplyExpenseId).toBeUndefined()
   })
 })
