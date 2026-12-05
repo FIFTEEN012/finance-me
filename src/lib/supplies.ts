@@ -47,6 +47,13 @@ export function productKey(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('th-TH')
 }
 
+/** One name per Product, sorted, for suggesting names in the Supply form. */
+export function productNames(items: SupplyItem[]): string[] {
+  const byKey = new Map<string, string>()
+  for (const item of items) byKey.set(productKey(item.name), item.name)
+  return [...byKey.values()].sort((a, b) => a.localeCompare(b, 'th'))
+}
+
 /** Days an item lasted, or has been in use so far when it is not finished. */
 export function usageDays(item: SupplyItem, today: string): number {
   return Math.max(0, daysBetween(item.startDate, item.finishedDate ?? today))

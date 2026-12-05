@@ -5,13 +5,15 @@
  * categories; picking one shows the amount pad; "บันทึก" saves a transaction.
  * Rules (ranking, amount, layout, keys) live in src/lib/quickEntry.ts.
  */
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
-import { LayoutGrid, Plus, X } from 'lucide-react'
+import { Activity, Dumbbell, GlassWater, LayoutGrid, Package, Plus, Utensils, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import {
+  HEALTH_ITEMS,
   WHEEL_CATEGORY_COUNT,
   WHEEL_LABEL_GAP,
   mostUsedCategories,
@@ -20,7 +22,9 @@ import {
   quickEntryAmount,
   quickEntryKeyAction,
   wheelLayout,
+  type HealthItemId,
   type QuickEntryStage,
+  type QuickEntryTab,
   type QuickEntryType,
 } from '@/lib/quickEntry'
 import { CLOSE_SIZE, DESKTOP_MIN_WIDTH, DESKTOP_PLUS, DESKTOP_PLUS_CENTER, PHONE_PLUS_CENTER } from '@/lib/quickEntryPlus'
@@ -36,6 +40,25 @@ import { AllCategoriesList, AmountDisplay, CategoryBadge, DateChips, NumberPad, 
 
 
 const todayKey = () => format(new Date(), 'yyyy-MM-dd')
+
+const HEALTH_LOOK: Record<HealthItemId, { Icon: typeof Utensils; color: string }> = {
+  food: { Icon: Utensils, color: '#ef4444' },
+  water: { Icon: GlassWater, color: '#0ea5e9' },
+  workout: { Icon: Activity, color: '#f97316' },
+  moves: { Icon: Dumbbell, color: '#8b5cf6' },
+  supply: { Icon: Package, color: '#14b8a6' },
+}
+
+/** One button of the wheel: a most-used category, "ทั้งหมด…", or a Health Tab item. */
+interface WheelSlot {
+  key: string
+  label: string
+  /** Read aloud instead of the label. */
+  name: string
+  /** Absent on "ทั้งหมด…", which has no number key. */
+  badge?: (size: 'sm' | 'md') => ReactNode
+  select: () => void
+}
 
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null
@@ -104,7 +127,11 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
   const transactions = useTransactionStore((s) => s.transactions)
 
   const [stage, setStage] = useState<QuickEntryStage>('wheel')
-  const [type, setType] = useState<QuickEntryType>('EXPENSE')
+  const [tab, setTab] = useState<QuickEntryTab>('EXPENSE')
+  // The Health Tab has no categories or amount, so the money state stays on expense.
+  const type: QuickEntryType = tab === 'HEALTH' ? 'EXPENSE' : tab
+  const setHealthForm = useQuickEntryStore((s) => s.setHealthForm)
+  const router = useRouter()
   const [category, setCategory] = useState<Category | null>(null)
   const [amount, setAmount] = useState('')
   const [date, setDate] = useState(todayKey)
@@ -124,9 +151,10 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
     [categories, transactions, type]
   )
   const all = useMemo(() => categories.filter((c) => c.type === type), [categories, type])
+  const wheelCount = tab === 'HEALTH' ? HEALTH_ITEMS.length : top.length + 1
   const layout = useMemo(
-    () => wheelLayout({ count: top.length + 1, width, height, anchorBottom }),
-    [top.length, width, height, anchorBottom]
+    () => wheelLayout({ count: wheelCount, width, height, anchorBottom }),
+    [wheelCount, width, height, anchorBottom]
   )
   const canSave = !!category && quickEntryAmount(amount) !== null
   const wheelShown = fanned && stage === 'wheel'
@@ -156,9 +184,15 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
     setStage('amount')
   }
 
-  function changeType(next: QuickEntryType) {
-    setType(next)
+  function changeTab(next: QuickEntryTab) {
+    setTab(next)
     setCategory(null)
+  }
+
+  function pickHealth(id: HealthItemId) {
+    onClose()
+    if (id === 'moves') router.push('/workouts')
+    else setHealthForm(id)
   }
 
   function save() {
@@ -174,9 +208,41 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
     }
   }
 
+  // What the wheel shows for the selected tab.
+  const slots: WheelSlot[] =
+    tab === 'HEALTH'
+      ? HEALTH_ITEMS.map(({ id, label }) => {
+          const { Icon, color } = HEALTH_LOOK[id]
+          return {
+            key: id,
+            label,
+            name: label,
+            badge: (size) => (
+              <span
+                aria-hidden
+                className={cn('flex shrink-0 items-center justify-center rounded-2xl text-white', size === 'sm' ? 'size-8' : 'size-11')}
+                style={{ backgroundColor: color, boxShadow: `0 3px 0 0 color-mix(in srgb, ${color} 70%, black)` }}
+              >
+                <Icon className={size === 'sm' ? 'size-4' : 'size-5'} strokeWidth={2.5} />
+              </span>
+            ),
+            select: () => pickHealth(id),
+          }
+        })
+      : [
+          ...top.map((c): WheelSlot => ({
+            key: c.id,
+            label: c.name,
+            name: c.name,
+            badge: (size) => <CategoryBadge category={c} size={size} />,
+            select: () => pick(c),
+          })),
+          { key: 'all', label: 'ทั้งหมด…', name: 'หมวดหมู่ทั้งหมด', select: () => setStage('all') },
+        ]
+
   // Desktop keys while open (see quickEntryKeyAction).
-  const keyState = useRef({ stage, top, pick, save, onClose })
-  keyState.current = { stage, top, pick, save, onClose }
+  const keyState = useRef({ stage, slots, save, onClose })
+  keyState.current = { stage, slots, save, onClose }
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (calendarOpen.current || e.defaultPrevented) return
@@ -196,8 +262,9 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
       else if (action.kind === 'save') s.save()
       else if (action.kind === 'press') setAmount((cur) => pressAmountKey(cur, action.key))
       else if (action.kind === 'pick') {
-        const c = s.top[action.index]
-        if (c) s.pick(c)
+        const slot = s.slots[action.index]
+        // "ทั้งหมด…" has no number key.
+        if (slot?.badge) slot.select()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -221,8 +288,6 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
       first.focus()
     }
   }
-
-  const slots: (Category | 'all')[] = [...top, 'all']
 
   return (
     <div
@@ -253,23 +318,22 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
           )}
           style={{ bottom: layout.controls.bottom }}
         >
-          <TypeToggle value={type} onChange={changeType} />
+          <TypeToggle value={tab} onChange={changeTab} />
         </div>
 
-        <ul aria-label={type === 'EXPENSE' ? 'หมวดรายจ่ายที่ใช้บ่อย' : 'หมวดรายรับที่ใช้บ่อย'}>
+        <ul aria-label={tab === 'HEALTH' ? 'สุขภาพและของใช้' : tab === 'EXPENSE' ? 'หมวดรายจ่ายที่ใช้บ่อย' : 'หมวดรายรับที่ใช้บ่อย'}>
           {slots.map((slot, i) => {
             const pos = layout.items[i]
             if (!pos) return null
-            const isAll = slot === 'all'
-            const label = isAll ? 'ทั้งหมด…' : slot.name
+            const { label, badge } = slot
             return (
-              <li key={isAll ? 'all' : slot.id}>
+              <li key={slot.key}>
                 <button
                   ref={i === 0 ? firstItemRef : undefined}
                   type="button"
-                  onClick={() => (isAll ? setStage('all') : pick(slot))}
-                  aria-label={isAll ? `หมวดหมู่ทั้งหมด` : slot.name}
-                  aria-keyshortcuts={!isAll && i < WHEEL_CATEGORY_COUNT ? String(i + 1) : undefined}
+                  onClick={slot.select}
+                  aria-label={slot.name}
+                  aria-keyshortcuts={badge && i < WHEEL_CATEGORY_COUNT ? String(i + 1) : undefined}
                   className={cn(
                     'group absolute flex flex-col items-center rounded-2xl p-0 outline-none transition-[transform,opacity] duration-300 ease-out focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none',
                     wheelShown ? 'opacity-100' : 'pointer-events-none opacity-0'
@@ -284,13 +348,13 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
                     transitionDelay: wheelShown ? `${i * 18}ms` : '0ms',
                   }}
                 >
-                  {isAll ? (
+                  {!badge ? (
                     <span aria-hidden className="flex items-center justify-center rounded-2xl border-2 border-dashed border-white/80 text-white group-hover:bg-white/10" style={{ width: layout.badge, height: layout.badge }}>
                       <LayoutGrid className="size-5" />
                     </span>
                   ) : (
                     <span className="relative transition-transform group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
-                      <CategoryBadge category={slot} size={layout.badge < 44 ? 'sm' : 'md'} />
+                      {badge(layout.badge < 44 ? 'sm' : 'md')}
                       <span aria-hidden className="absolute -right-1.5 -top-1.5 hidden size-4 items-center justify-center rounded-full bg-white text-[9px] font-black text-slate-700 lg:flex">
                         {i + 1}
                       </span>

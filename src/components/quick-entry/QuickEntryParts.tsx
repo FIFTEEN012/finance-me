@@ -8,7 +8,7 @@ import { CalendarDays, Delete, Search } from 'lucide-react'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { CategoryIcon } from '@/components/shared/CategoryIcon'
-import type { QuickEntryType } from '@/lib/quickEntry'
+import type { QuickEntryTab, QuickEntryType } from '@/lib/quickEntry'
 import { cn } from '@/lib/utils'
 import type { Category } from '@/types'
 
@@ -26,12 +26,13 @@ export function formatTypedAmount(amount: string): string {
   return decimals !== undefined ? `${grouped}.${decimals}` : grouped
 }
 
-export function TypeToggle({ value, onChange }: { value: QuickEntryType; onChange: (t: QuickEntryType) => void }) {
+export function TypeToggle({ value, onChange }: { value: QuickEntryTab; onChange: (t: QuickEntryTab) => void }) {
   return (
-    <div role="group" aria-label="ประเภทรายการ" className="inline-flex rounded-2xl border-2 border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-800">
+    <div role="group" aria-label="ประเภทรายการ" className="inline-flex whitespace-nowrap rounded-2xl border-2 border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-800">
       {([
         ['EXPENSE', 'รายจ่าย'],
         ['INCOME', 'รายรับ'],
+        ['HEALTH', 'สุขภาพ & ของใช้'],
       ] as const).map(([type, label]) => (
         <button
           key={type}
@@ -43,7 +44,9 @@ export function TypeToggle({ value, onChange }: { value: QuickEntryType; onChang
             value === type
               ? type === 'EXPENSE'
                 ? 'bg-rose-500 text-white shadow-[0_2px_0_0_#be123c]'
-                : 'bg-[var(--quest-primary-container)] text-white shadow-[0_2px_0_0_var(--quest-primary)]'
+                : type === 'INCOME'
+                  ? 'bg-[var(--quest-primary-container)] text-white shadow-[0_2px_0_0_var(--quest-primary)]'
+                  : 'bg-sky-500 text-white shadow-[0_2px_0_0_#0369a1]'
               : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
           )}
         >

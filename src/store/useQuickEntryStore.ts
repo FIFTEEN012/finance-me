@@ -1,6 +1,7 @@
 'use client'
 
 import { create } from 'zustand'
+import type { HealthFormId } from '@/lib/quickEntry'
 import type { QuickEntrySaved } from '@/lib/saveQuickEntry'
 
 /** A just-saved Food Expense the user chose "เพิ่มอาหารที่กิน" for. */
@@ -17,6 +18,9 @@ interface QuickEntryStore {
   /** The "เพิ่มอาหารที่กิน" dialog is open for this Food Expense. */
   foodTarget: QuickEntryFoodTarget | null
   setFoodTarget: (target: QuickEntryFoodTarget | null) => void
+  /** The form open from the Health Tab. */
+  healthForm: HealthFormId | null
+  setHealthForm: (form: HealthFormId | null) => void
 }
 
 export const useQuickEntryStore = create<QuickEntryStore>()((set) => ({
@@ -24,4 +28,6 @@ export const useQuickEntryStore = create<QuickEntryStore>()((set) => ({
   setOpen: (open) => set({ open }),
   foodTarget: null,
   setFoodTarget: (foodTarget) => set({ foodTarget }),
+  healthForm: null,
+  setHealthForm: (healthForm) => set({ healthForm }),
 }))
