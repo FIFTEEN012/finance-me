@@ -315,6 +315,7 @@ export const aiUsage = pgTable(
   (table) => [
     primaryKey({ columns: [table.ownerId, table.day, table.kind] }),
     check("ai_usage_count_nonnegative", sql`${table.count} >= 0`),
+    check("ai_usage_kind_allowed", sql`${table.kind} in ('coach', 'food-photo')`),
   ],
 );
 
