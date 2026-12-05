@@ -103,9 +103,11 @@ export function GoalForm({ open, onOpenChange, editingGoal }: GoalFormProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full sm:max-w-xl max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 border-4 border-slate-200 dark:border-slate-800 shadow-[0_12px_0_0_rgba(0,0,0,0.1)] rounded-[32px] p-0 overflow-hidden">
+      <DialogContent showCloseButton={false} className="w-full sm:max-w-xl max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 border-4 border-slate-200 dark:border-slate-800 shadow-[0_12px_0_0_rgba(0,0,0,0.1)] rounded-[32px] p-0 overflow-hidden">
         {/* Close Button */}
         <button
+          type="button"
+          aria-label="ปิด"
           onClick={() => onOpenChange(false)}
           className="absolute top-6 right-6 text-slate-400 hover:text-slate-650 dark:hover:text-slate-200 transition-colors cursor-pointer z-10"
         >
