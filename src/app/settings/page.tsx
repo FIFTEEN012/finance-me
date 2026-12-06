@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
+import Link from 'next/link'
 import { useTheme } from 'next-themes'
 import { toast } from 'sonner'
 import {
@@ -11,6 +12,7 @@ import {
   FolderOpen, Target, CreditCard, ArrowRight, Loader2
 } from 'lucide-react'
 
+import { CharacterAvatar } from '@/components/character/CharacterAvatar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -39,11 +41,6 @@ import { signOutOfThisDevice } from '@/lib/signOut'
 import { cn } from '@/lib/utils'
 
 /* ── Constants ── */
-const EMOJIS = [
-  '💰', '🏦', '💳', '🪙', '📊', '🎯', '🌟', '🦁',
-  '🦊', '🐻', '🐼', '🐨', '🦄', '⚡', '🔥', '🍀'
-]
-
 const ACCENT_OPTIONS: { value: AccentColor; label: string; color: string; gradient: string }[] = [
   { value: 'violet',  label: 'ม่วง (Violet)',         color: '#7c3aed', gradient: 'from-violet-600 to-indigo-600' },
   { value: 'pink',    label: 'ชมพู (Sakura)',         color: '#ec4899', gradient: 'from-pink-500 to-rose-500'     },
@@ -263,31 +260,23 @@ export default function SettingsPage() {
                   </div>
                   <div>
                     <h2 className="text-base font-semibold text-gray-900 dark:text-white">โปรไฟล์ของคุณ</h2>
-                    <p className="text-xs text-gray-500 dark:text-white/40">ปรับแต่งชื่อแสดงผลและไอคอนประจำตัว</p>
+                    <p className="text-xs text-gray-500 dark:text-white/40">ปรับแต่งชื่อแสดงผลและตัวละคร</p>
                   </div>
                 </div>
 
-                {/* Avatar Emoji */}
+                {/* Character */}
                 <div className="space-y-2">
-                  <Label className="text-xs font-semibold text-gray-700 dark:text-white/70">
-                    อวตาร (เลือก Emoji)
-                  </Label>
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {EMOJIS.map((e) => (
-                      <button
-                        key={e}
-                        onClick={() => handleUpdate({ avatarEmoji: e }, `เปลี่ยนอวตารเป็น ${e} แล้ว`)}
-                        className={cn(
-                          'w-10 h-10 rounded-xl text-lg flex items-center justify-center transition-all cursor-pointer hover:scale-110 active:scale-95',
-                          settings.avatarEmoji === e
-                            ? 'bg-violet-600 text-white shadow-md ring-2 ring-violet-500/40 scale-105'
-                            : 'bg-gray-100 dark:bg-white/[0.06] hover:bg-gray-200 dark:hover:bg-white/[0.1]'
-                        )}
-                      >
-                        {e}
-                      </button>
-                    ))}
-                  </div>
+                  <p className="text-xs font-semibold text-gray-700 dark:text-white/70">ตัวละครของคุณ</p>
+                  <Link
+                    href="/character"
+                    className="flex w-full max-w-md items-center gap-3 rounded-xl border border-gray-200 p-3 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-50 dark:border-white/[0.08] dark:text-white/90 dark:hover:bg-white/[0.04]"
+                  >
+                    <span className="size-12 shrink-0 overflow-hidden rounded-full bg-sky-100 dark:bg-slate-800">
+                      <CharacterAvatar />
+                    </span>
+                    แต่งตัวละคร
+                    <ArrowRight className="ml-auto h-4 w-4 text-gray-400" />
+                  </Link>
                 </div>
 
                 {/* Display Name */}

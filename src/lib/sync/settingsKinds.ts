@@ -1,4 +1,5 @@
 import type { StoreApi } from 'zustand'
+import { useCharacterStore } from '@/store/useCharacterStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { useSupplyCategoryStore } from '@/store/useSupplyCategoryStore'
 import { useWorkoutPlanStore } from '@/store/useWorkoutPlanStore'
@@ -55,6 +56,9 @@ export const workoutPlanKind = fieldsKind('workout-plan', useWorkoutPlanStore, [
  * done does not collide with ticks on the in-progress plan.
  */
 export const weeklyPlanKind = fieldsKind('weekly-plan', useWorkoutPlanStore, ['weekly'])
+
+/** The user's one Character. */
+export const characterKind = fieldsKind('character', useCharacterStore, ['character'])
 
 /** The Categories the user marked as Supply Categories. */
 export const supplyCategoriesKind = fieldsKind('supply-categories', useSupplyCategoryStore, ['markedIds'])
