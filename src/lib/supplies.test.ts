@@ -9,8 +9,7 @@ import {
   productKey,
   remaining,
   supplyShape,
-  usageDays,
-} from './supplies'
+  usageDays, productDefaults } from './supplies'
 import type { SupplyItem } from '@/types'
 
 let seq = 0
@@ -189,5 +188,34 @@ describe('guessShape', () => {
     expect(guessShape('ของจิปาถะ')).toBe('bottle')
     expect(guessShape('Widget')).toBe('bottle')
     expect(guessShape('')).toBe('bottle')
+  })
+})
+
+describe('picking an earlier Product', () => {
+  const item = (name: string, startDate: string, extra: object = {}) => ({
+    id: startDate, name, startDate, createdAt: `${startDate}T00:00:00Z`, ...extra,
+  })
+
+  it('takes the shape and expected days of its latest Supply', () => {
+    const items = [
+      item('Shampoo X', '2026-10-01', { shape: 'tube', expectedDays: 60 }),
+      item('Shampoo X', '2026-08-01', { shape: 'bag', expectedDays: 30 }),
+    ]
+
+    expect(productDefaults('  shampoo   x ', items)).toEqual({ shape: 'tube', expectedDays: 60 })
+  })
+
+  it('keeps the expected days from an earlier Supply when the latest has none', () => {
+    const items = [item('สบู่', '2026-08-01', { shape: 'box', expectedDays: 30 }), item('สบู่', '2026-10-01', { shape: 'box' })]
+
+    expect(productDefaults('สบู่', items)).toEqual({ shape: 'box', expectedDays: 30 })
+  })
+
+  it('guesses the shape of a Product saved before shapes existed', () => {
+    expect(productDefaults('ยาสีฟัน', [item('ยาสีฟัน', '2026-08-01')])).toEqual({ shape: 'tube', expectedDays: undefined })
+  })
+
+  it('knows nothing about a new Product', () => {
+    expect(productDefaults('ของใหม่', [item('สบู่', '2026-08-01')])).toBeNull()
   })
 })

@@ -10,7 +10,7 @@ import { useMonthlyExpenseStore } from '@/store/useMonthlyExpenseStore'
 import { monthlyExpenseKinds } from './monthlyExpenseKinds'
 import { useRecurringStore } from '@/store/useRecurringStore'
 import { useBillSplitStore } from '@/store/useBillSplitStore'
-import { characterKind, settingsKind, weeklyPlanKind, workoutPlanKind } from './settingsKinds'
+import { characterKind, settingsKind, supplyCategoriesKind, weeklyPlanKind, workoutPlanKind } from './settingsKinds'
 import { OLDEST_EDITED_AT, type SyncKindAdapter } from './engine'
 import { useTransactionStore } from '@/store/useTransactionStore'
 import { isRecurringOccurrence } from '@/lib/recurring'
@@ -47,4 +47,5 @@ export const APP_SYNC_KINDS: SyncKindAdapter[] = [
   workoutPlanKind,
   weeklyPlanKind,
   characterKind,
+  supplyCategoriesKind,
 ]

@@ -1,6 +1,7 @@
 import type { StoreApi } from 'zustand'
 import { useCharacterStore } from '@/store/useCharacterStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
+import { useSupplyCategoryStore } from '@/store/useSupplyCategoryStore'
 import { useWorkoutPlanStore } from '@/store/useWorkoutPlanStore'
 import type { RecordKind } from './contract'
 import type { RecordData, SyncKindAdapter } from './engine'
@@ -58,3 +59,6 @@ export const weeklyPlanKind = fieldsKind('weekly-plan', useWorkoutPlanStore, ['w
 
 /** The user's one Character. */
 export const characterKind = fieldsKind('character', useCharacterStore, ['character'])
+
+/** The Categories the user marked as Supply Categories. */
+export const supplyCategoriesKind = fieldsKind('supply-categories', useSupplyCategoryStore, ['markedIds'])

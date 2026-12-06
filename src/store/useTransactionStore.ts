@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { Transaction, TransactionType } from '@/types'
 import { useNutritionStore } from './useNutritionStore'
+import { useSupplyStore } from './useSupplyStore'
 
 export type SplitPart = Pick<Transaction, 'categoryId' | 'amount' | 'description'>
 
@@ -16,7 +17,7 @@ interface TransactionStore {
   deleteTransactions: (ids: string[]) => void
   /**
    * Replaces a transaction with one new row per part (same type, date, note, tags).
-   * Linked Food Entries move to the first row. Returns the new ids in order.
+   * Linked Food Entries and Supplies move to the first row. Returns the new ids in order.
    */
   splitTransaction: (id: string, parts: SplitPart[]) => string[]
   recategorizeTransactions: (ids: string[], categoryId: string) => void
@@ -60,12 +61,14 @@ export const useTransactionStore = create<TransactionStore>()(
           transactions: s.transactions.filter((tx) => tx.id !== id),
         }))
         useNutritionStore.getState().unlinkFoodExpenses([id])
+        useSupplyStore.getState().unlinkSupplyExpenses([id])
       },
       deleteTransactions: (ids) => {
         set((s) => ({
           transactions: s.transactions.filter((tx) => !ids.includes(tx.id)),
         }))
         useNutritionStore.getState().unlinkFoodExpenses(ids)
+        useSupplyStore.getState().unlinkSupplyExpenses(ids)
       },
       splitTransaction: (id, parts) => {
         const original = get().transactions.find((tx) => tx.id === id)
@@ -82,6 +85,7 @@ export const useTransactionStore = create<TransactionStore>()(
           })
         )
         useNutritionStore.getState().relinkFoodExpense(id, ids[0])
+        useSupplyStore.getState().relinkSupplyExpense(id, ids[0])
         get().deleteTransaction(id)
         return ids
       },

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Lock, Plus, ReceiptText, ShieldAlert, Tags, Trash2, Utensils } from 'lucide-react'
+import { ArrowDown, ArrowUp, Lock, Package, Plus, ReceiptText, ShieldAlert, Tags, Trash2, Utensils } from 'lucide-react'
 import { Category } from '@/types'
 import { CategoryIcon } from '@/components/shared/CategoryIcon'
 import { PressCard } from '@/components/ui/PressCard'
@@ -10,6 +10,8 @@ export interface CategoryVaultItem {
   txCount: number
   budgetCount: number
   inUse: boolean
+  /** A Supply Category (expense only). */
+  isSupply: boolean
 }
 
 interface CategoryVaultBoardProps {
@@ -21,6 +23,7 @@ interface CategoryVaultBoardProps {
   onEditCategory: (category: Category) => void
   onDeleteCategory: (category: Category) => void
   onToggleFood: (category: Category, isFood: boolean) => void
+  onToggleSupply: (category: Category, isSupply: boolean) => void
 }
 
 export function CategoryVaultBoard({
@@ -32,6 +35,7 @@ export function CategoryVaultBoard({
   onEditCategory,
   onDeleteCategory,
   onToggleFood,
+  onToggleSupply,
 }: CategoryVaultBoardProps) {
   const hasCategories = items.length > 0
 
@@ -87,6 +91,7 @@ export function CategoryVaultBoard({
                 onEdit={() => onEditCategory(item.category)}
                 onDelete={() => onDeleteCategory(item.category)}
                 onToggleFood={(isFood) => onToggleFood(item.category, isFood)}
+                onToggleSupply={(isSupply) => onToggleSupply(item.category, isSupply)}
               />
             ))}
           </div>
@@ -193,13 +198,15 @@ function CategoryVaultCard({
   onEdit,
   onDelete,
   onToggleFood,
+  onToggleSupply,
 }: {
   item: CategoryVaultItem
   onEdit: () => void
   onDelete: () => void
   onToggleFood: (isFood: boolean) => void
+  onToggleSupply: (isSupply: boolean) => void
 }) {
-  const { category, txCount, budgetCount, inUse } = item
+  const { category, txCount, budgetCount, inUse, isSupply } = item
   const isIncome = category.type === 'INCOME'
   const isExpense = category.type === 'EXPENSE'
   const isFood = isFoodCategory(category)
@@ -269,6 +276,21 @@ function CategoryVaultCard({
                 type="checkbox"
                 checked={isFood}
                 onChange={(e) => onToggleFood(e.target.checked)}
+                className="h-4 w-4 accent-emerald-600"
+              />
+            </label>
+          )}
+
+          {isExpense && (
+            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border-2 border-[#becbb1] bg-[var(--quest-surface)] px-4 py-2.5 text-sm font-bold text-[var(--quest-foreground)] dark:border-[#3b4630]">
+              <span className="flex items-center gap-2">
+                <Package className="h-4 w-4 text-[var(--quest-outline)]" />
+                เป็นของใช้
+              </span>
+              <input
+                type="checkbox"
+                checked={isSupply}
+                onChange={(e) => onToggleSupply(e.target.checked)}
                 className="h-4 w-4 accent-emerald-600"
               />
             </label>

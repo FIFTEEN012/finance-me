@@ -98,6 +98,13 @@ How much of a Supply is estimated to be left: days in use against the Usual Life
 **Supply Shape** (รูปทรงของใช้):
 The physical form a Supply is drawn as (bottle, tube, bag, box, roll, can, sachet), chosen from a fixed list.
 
+**Supply Category** (หมวดของใช้):
+An expense Category marked as buying household products. "ของใช้" is one by default; the user may mark others.
+
+**Supply Expense** (รายจ่ายของใช้):
+An expense Transaction in a Supply Category. One Supply Expense may be linked to many Supplies; a Supply is linked to at most one Supply Expense, and either can exist without the other.
+_Avoid_: Supply purchase, receipt
+
 ## Accounts and devices
 
 **User Data** (ข้อมูลของผู้ใช้):

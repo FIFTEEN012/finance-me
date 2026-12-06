@@ -165,8 +165,8 @@ describe.skipIf(!integrationDbUrl())("multi-user isolation (real Postgres)", () 
     expect(bCat?.data.name).toBe("ของ B");
   });
 
-  it("a sync push by B stores all 14 default categories", async () => {
-    expect(defaultCategories).toHaveLength(14);
+  it("a sync push by B stores all 15 default categories", async () => {
+    expect(defaultCategories).toHaveLength(15);
     for (const c of defaultCategories) {
       await t.db.insert(financeCategories).values({
         id: c.id, ownerId: A, name: c.name, type: c.type, icon: c.icon, color: c.color, isDefault: true,
@@ -178,9 +178,9 @@ describe.skipIf(!integrationDbUrl())("multi-user isolation (real Postgres)", () 
     expect(res.status).toBe(200);
 
     const bRows = await t.db.select().from(financeCategories).where(eq(financeCategories.ownerId, B));
-    expect(bRows).toHaveLength(14);
+    expect(bRows).toHaveLength(15);
     const aRows = await t.db.select().from(financeCategories).where(eq(financeCategories.ownerId, A));
-    expect(aRows).toHaveLength(14);
+    expect(aRows).toHaveLength(15);
     expect(aRows.map((r) => r.name).sort()).toEqual(defaultCategories.map((c) => c.name).sort());
   });
 

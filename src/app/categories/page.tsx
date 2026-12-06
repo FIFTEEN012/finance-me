@@ -6,7 +6,9 @@ import { CategoryVaultBoard, CategoryVaultItem } from '@/components/categories/C
 import { CategoryForm } from '@/components/categories/CategoryForm'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { useBudgetStore } from '@/store/useBudgetStore'
+import { isSupplyCategory } from '@/lib/supplyCategory'
 import { useCategoryStore } from '@/store/useCategoryStore'
+import { useSupplyCategoryStore } from '@/store/useSupplyCategoryStore'
 import { useTransactionStore } from '@/store/useTransactionStore'
 import { Category } from '@/types'
 
@@ -14,6 +16,7 @@ export default function CategoriesPage() {
   const { categories, deleteCategory, updateCategory } = useCategoryStore()
   const { transactions } = useTransactionStore()
   const { budgets } = useBudgetStore()
+  const { markedIds, setMarked } = useSupplyCategoryStore()
 
   const [formOpen, setFormOpen] = useState(false)
   const [editingCategory, setEditingCategory] = useState<Category | null>(null)
@@ -28,10 +31,11 @@ export default function CategoriesPage() {
         category,
         txCount,
         budgetCount,
+        isSupply: isSupplyCategory(category, markedIds),
         inUse: txCount > 0 || budgetCount > 0,
       }
     })
-  ), [budgets, categories, transactions])
+  ), [budgets, categories, markedIds, transactions])
 
   const incomeCount = items.filter((item) => item.category.type === 'INCOME').length
   const expenseCount = items.filter((item) => item.category.type === 'EXPENSE').length
@@ -79,6 +83,7 @@ export default function CategoriesPage() {
         onEditCategory={handleEdit}
         onDeleteCategory={handleDeleteClick}
         onToggleFood={(category, isFood) => updateCategory(category.id, { isFood })}
+        onToggleSupply={(category, isSupply) => setMarked(category.id, isSupply)}
       />
 
       <CategoryForm

@@ -47,6 +47,16 @@ export function productKey(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('th-TH')
 }
 
+/** What picking an earlier Product fills in on a new Supply of it; null for a new Product. */
+export function productDefaults(name: string, items: SupplyItem[]): { shape: SupplyShape; expectedDays?: number } | null {
+  const key = productKey(name)
+  const latestFirst = items
+    .filter((item) => productKey(item.name) === key)
+    .sort((a, b) => b.startDate.localeCompare(a.startDate) || b.createdAt.localeCompare(a.createdAt))
+  if (latestFirst.length === 0) return null
+  return { shape: supplyShape(latestFirst[0]), expectedDays: latestFirst.find((item) => item.expectedDays)?.expectedDays }
+}
+
 /** One name per Product, sorted, for suggesting names in the Supply form. */
 export function productNames(items: SupplyItem[]): string[] {
   const byKey = new Map<string, string>()
