@@ -1,4 +1,6 @@
+import Link from 'next/link'
 import { PiggyBank } from 'lucide-react'
+import { CharacterAvatar } from '@/components/character/CharacterAvatar'
 import type { DashboardHeroData } from './forestDashboard'
 
 interface DashboardHeroMissionProps {
@@ -44,9 +46,13 @@ export function DashboardHeroMission({ hero }: DashboardHeroMissionProps) {
           </div>
         </div>
 
-        <div className="relative z-10 flex h-28 w-28 items-center justify-center self-start rounded-full border-4 border-white/40 bg-white/20 shadow-xl md:h-32 md:w-32 md:self-center">
-          <PiggyBank className="h-16 w-16 text-white md:h-20 md:w-20" />
-        </div>
+        <Link
+          href="/character"
+          aria-label="แต่งตัวละครของฉัน"
+          className="relative z-10 flex h-28 w-28 items-end justify-center self-start overflow-hidden rounded-full border-4 border-white/40 bg-sky-100 shadow-xl transition-transform hover:scale-105 motion-reduce:transition-none motion-reduce:hover:scale-100 md:h-32 md:w-32 md:self-center"
+        >
+          <CharacterAvatar />
+        </Link>
       </div>
     </section>
   )

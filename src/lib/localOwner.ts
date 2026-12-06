@@ -13,6 +13,7 @@ import { useDebtStore } from '@/store/useDebtStore'
 import { useWorkoutPlanStore } from '@/store/useWorkoutPlanStore'
 import { useSupplyStore } from '@/store/useSupplyStore'
 import { useNutritionStore } from '@/store/useNutritionStore'
+import { useCharacterStore } from '@/store/useCharacterStore'
 import { getAppSyncEngine } from '@/lib/sync/appEngine'
 import {
   OWNER_MARKER_KEY,
@@ -42,6 +43,7 @@ const PERSISTED_STORES: ResettableStore[] = [
   useWorkoutPlanStore,
   useSupplyStore,
   useNutritionStore,
+  useCharacterStore,
   useRecurringStore,
 ] as unknown as ResettableStore[]
 

@@ -17,6 +17,7 @@ const pageTitles: Record<string, string> = {
   '/goals': 'เป้าหมายการออม',
   '/recurring': 'รายการประจำ',
   '/supplies': 'ของใช้',
+  '/character': 'ตัวละครของฉัน',
   '/nutrition': 'แคลอรี่ น้ำ & ออกกำลัง',
   '/workouts': 'ท่าออกกำลังกาย',
   '/bill-split': 'แบ่งบิล & ยืม-คืน',
@@ -29,7 +30,6 @@ export function Topbar() {
   const title = pageTitles[pathname] ?? 'FinanceMe'
   const { setOpen } = useSearchStore()
   const displayName = useSettingsStore((state) => state.displayName)
-  const avatarEmoji = useSettingsStore((state) => state.avatarEmoji)
   const user = useAuthStore((state) => state.user)
 
   const profileName = displayName.trim() || user?.email?.split('@')[0] || 'Quest Explorer'

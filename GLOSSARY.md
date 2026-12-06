@@ -11,6 +11,15 @@ _Avoid_: Quick add (ambiguous), Sentence Entry (removed)
 **Health Tab** (สุขภาพ & ของใช้):
 The third choice of **Quick Entry** beside expense and income, for recording things that are not money (food, water, a **Workout Session**, a **Supply**) and for opening the **Move** library.
 
+## Character
+
+**Character** (ตัวละคร):
+The user's one dress-up figure, drawn in 2D and shown wherever the app shows who the user is; chosen on the wardrobe screen.
+_Avoid_: Avatar emoji (replaced)
+
+**Wardrobe Item**:
+One choosable part of the **Character**, such as a hairstyle, top, hat or bag. Colours are not Wardrobe Items.
+
 ## Food and money
 
 **Food Entry** (รายการอาหาร):
