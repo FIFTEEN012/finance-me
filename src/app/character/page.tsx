@@ -2,10 +2,12 @@
 
 /** The wardrobe screen: the Character on top, category chips, the items below. */
 import { useState } from 'react'
+import { Lock } from 'lucide-react'
 
 import { CharacterArt } from '@/components/character/CharacterArt'
 import { useCharacterLook } from '@/components/character/CharacterAvatar'
-import { COLOR_SLOTS, WARDROBE, WARDROBE_CATEGORIES, type ColorSlot } from '@/lib/character'
+import { useXp } from '@/hooks/useXp'
+import { COLOR_SLOTS, WARDROBE, WARDROBE_CATEGORIES, unlockLevel, unlockedLevel, type ColorSlot } from '@/lib/character'
 import { cn } from '@/lib/utils'
 import { useCharacterStore } from '@/store/useCharacterStore'
 
@@ -14,6 +16,8 @@ const COLOR_LABELS: Record<ColorSlot, string> = { skin: 'สีผิว', hairC
 export default function CharacterPage() {
   const look = useCharacterLook()
   const choose = useCharacterStore((s) => s.choose)
+  const stored = useCharacterStore((s) => s.character)
+  const open = unlockedLevel(stored, useXp().level)
   const [selected, setSelected] = useState(WARDROBE_CATEGORIES[0].key)
   const category = WARDROBE_CATEGORIES.find((c) => c.key === selected) ?? WARDROBE_CATEGORIES[0]
   const { part, color } = category
@@ -70,23 +74,39 @@ export default function CharacterPage() {
 
       {part && (
         <div role="group" aria-label={category.label} className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-          {WARDROBE[part].map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={look[part] === item.id}
-              onClick={() => choose(part, item.id)}
-              className={cn(
-                'flex h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-b-[5px] text-xs font-bold',
-                look[part] === item.id
-                  ? 'border-[var(--quest-primary-container)] bg-lime-50 text-slate-900 dark:bg-lime-950 dark:text-white'
-                  : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
-              )}
-            >
-              <CharacterArt look={{ ...look, [part]: item.id }} view={part} className="h-[70px] w-full" />
-              {item.label}
-            </button>
-          ))}
+          {WARDROBE[part].map((item) => {
+            const needs = unlockLevel(part, item.id)
+            const locked = needs > open
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={look[part] === item.id}
+                disabled={locked}
+                onClick={() => choose(part, item.id)}
+                className={cn(
+                  'flex h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-b-[5px] text-xs font-bold',
+                  locked ? 'cursor-not-allowed' : 'cursor-pointer',
+                  look[part] === item.id
+                    ? 'border-[var(--quest-primary-container)] bg-lime-50 text-slate-900 dark:bg-lime-950 dark:text-white'
+                    : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                )}
+              >
+                <CharacterArt
+                  look={{ ...look, [part]: item.id }}
+                  view={part}
+                  className={cn('h-[70px] w-full', locked && 'opacity-40 grayscale')}
+                />
+                {item.label}
+                {locked && (
+                  <span className="flex items-center gap-1 text-[11px] font-black text-slate-500 dark:text-slate-400">
+                    <Lock className="size-3" aria-hidden="true" />
+                    ปลดล็อก Lv.{needs}
+                  </span>
+                )}
+              </button>
+            )
+          })}
         </div>
       )}
     </div>
