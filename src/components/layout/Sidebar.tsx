@@ -18,6 +18,7 @@ import {
   Dumbbell,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { CharacterAvatar } from '@/components/character/CharacterAvatar'
 import { DataManager } from '@/components/shared/DataManager'
 import { ThemeToggle } from '@/components/shared/ThemeToggle'
 import { useSettingsStore } from '@/store/useSettingsStore'
@@ -52,7 +53,6 @@ const groupedNav = [
 export function Sidebar() {
   const pathname = usePathname() ?? ''
   const displayName = useSettingsStore((state) => state.displayName)
-  const avatarEmoji = useSettingsStore((state) => state.avatarEmoji)
   const user = useAuthStore((state) => state.user)
 
   const profileName = displayName.trim() || user?.email?.split('@')[0] || 'Quest Explorer'
@@ -118,9 +118,13 @@ export function Sidebar() {
       <div className="flex-shrink-0 border-t-2 border-[#becbb1] dark:border-slate-800 bg-white dark:bg-slate-900/50 p-4 space-y-3">
         <div className="flex items-center justify-between gap-2 p-1">
           <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="w-9 h-9 rounded-full border-2 border-[var(--quest-primary-container)] overflow-hidden shrink-0 flex items-center justify-center bg-slate-50 dark:bg-slate-800 text-base">
-              {avatarEmoji}
-            </div>
+            <Link
+              href="/character"
+              aria-label="แต่งตัวละครของฉัน"
+              className="w-9 h-9 rounded-full border-2 border-[var(--quest-primary-container)] overflow-hidden shrink-0 flex items-center justify-center bg-sky-100 dark:bg-slate-800"
+            >
+              <CharacterAvatar />
+            </Link>
             <div className="overflow-hidden min-w-0">
               <p className="font-bold text-xs truncate text-slate-800 dark:text-white">{profileName}</p>
               <p className="text-[9px] text-[#3f4a36] dark:text-[#c2cfb4] uppercase font-black opacity-60">
