@@ -113,6 +113,32 @@ describe.skipIf(!integrationDbUrl())("the Character across devices", () => {
     expect(character()).toEqual({ hair: "pony", skin: 2, hat: "cap" });
   });
 
+  it("keeps the highest Level reached on every device, and Reset starts it over", async () => {
+    const a = device();
+    const b = device();
+    pool.use(a);
+    a.tick(1_000);
+    useCharacterStore.getState().reachLevel(5);
+    await a.engine.sync();
+
+    pool.use(b);
+    await b.engine.sync();
+    expect(character()).toEqual({ highestLevel: 5 });
+    b.tick(2_000);
+    choose("hat", "crown");
+    await b.engine.sync();
+
+    pool.use(a);
+    await a.engine.sync();
+    expect(character()).toEqual({ highestLevel: 5, hat: "crown" });
+
+    a.tick(60_000);
+    expect(await resetUserData({ fetch: a.fetch, engine: a.engine, clearLocal: clearLocalUserData })).toBe(true);
+    pool.use(b);
+    await b.engine.sync();
+    expect(character()).toEqual({});
+  });
+
   it("is forgotten on every device after Reset", async () => {
     const a = device();
     const b = device();

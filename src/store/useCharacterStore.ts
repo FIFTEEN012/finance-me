@@ -2,12 +2,14 @@
 
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { CharacterLook } from '@/lib/character'
+import { highestLevelOf, type CharacterLook } from '@/lib/character'
 
 interface CharacterStore {
   /** The chosen parts and colours as stored; draw them through resolveLook. */
   character: Record<string, unknown>
   choose: <K extends keyof CharacterLook>(slot: K, value: CharacterLook[K]) => void
+  /** Records a Level the user reached; the highest one is kept, so unlocks outlast deleted records. */
+  reachLevel: (level: number) => void
 }
 
 // One record per user, synced as 'character' (src/lib/sync/settingsKinds.ts). It
@@ -17,6 +19,8 @@ export const useCharacterStore = create<CharacterStore>()(
     (set) => ({
       character: {},
       choose: (slot, value) => set((s) => ({ character: { ...s.character, [slot]: value } })),
+      reachLevel: (level) =>
+        set((s) => (level > highestLevelOf(s.character) ? { character: { ...s.character, highestLevel: level } } : s)),
     }),
     { name: 'finance-character' }
   )

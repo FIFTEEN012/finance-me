@@ -18,7 +18,7 @@ The user's one dress-up figure, drawn in 2D and shown wherever the app shows who
 _Avoid_: Avatar emoji (replaced)
 
 **Wardrobe Item**:
-One choosable part of the **Character**, such as a hairstyle, top, hat or bag. Colours are not Wardrobe Items.
+One choosable part of the **Character**, such as a hairstyle, top, hat or bag. Colours are not Wardrobe Items. Special ones are locked until the user reaches a **Level**, and stay unlocked once reached even if **XP** later drops.
 
 ## XP and Level
 

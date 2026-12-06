@@ -6,6 +6,7 @@ import { LOGIN_PATH, loginUrlFor } from '@/lib/signInGate'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { BottomNav } from './BottomNav'
+import { LevelUnlockTracker } from '@/components/character/LevelUnlockTracker'
 import { QuickEntry, QuickEntryButton } from '@/components/quick-entry/QuickEntry'
 import { QuickEntryFoodDialog } from '@/components/quick-entry/QuickEntryFoodDialog'
 import { QuickEntrySupplyDialog } from '@/components/quick-entry/QuickEntrySupplyDialog'
@@ -131,6 +132,7 @@ function SignedInShell({ children }: { children: React.ReactNode }) {
       {hydrated && !onboardingCompleted && <OnboardingWizard />}
       <PwaRegister />
       <ThemeApplier />
+      {hydrated && <LevelUnlockTracker />}
     </div>
   )
 }
