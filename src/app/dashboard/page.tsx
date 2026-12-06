@@ -11,12 +11,15 @@ import {
   type RewardBadgeItem,
 } from '@/components/dashboard/forestDashboard'
 import { calcRollover, formatCurrency, formatDateShort } from '@/lib/utils'
+import { calculateXp, isGoalFinished, levelFor } from '@/lib/xp'
 import { useBillSplitStore } from '@/store/useBillSplitStore'
 import { useBudgetStore } from '@/store/useBudgetStore'
 import { useCategoryStore } from '@/store/useCategoryStore'
 import { useGoalStore } from '@/store/useGoalStore'
+import { useNutritionStore } from '@/store/useNutritionStore'
 import { useQuickEntryStore } from '@/store/useQuickEntryStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
+import { useSupplyStore } from '@/store/useSupplyStore'
 import { useTransactionStore } from '@/store/useTransactionStore'
 
 function formatDayKey(date: Date) {
@@ -118,6 +121,8 @@ export default function DashboardPage() {
   const { transactions, getSumByTypeAndMonth } = useTransactionStore()
   const { goals } = useGoalStore()
   const { splits } = useBillSplitStore()
+  const { food, water, exercise } = useNutritionStore()
+  const supplies = useSupplyStore((state) => state.items)
   const { getCategoryById } = useCategoryStore()
   const { getBudgetsByMonth, getBudgetsByMonth: getBudgetsByMonthFn } = useBudgetStore()
   const paydayDate = useSettingsStore((state) => state.paydayDate)
@@ -137,7 +142,7 @@ export default function DashboardPage() {
   const previousExpense = getSumByTypeAndMonth('EXPENSE', previousPeriod.month, previousPeriod.year)
   const previousBalance = previousIncome - previousExpense
 
-  const completedGoals = goals.filter((goal) => goal.targetAmount > 0 && goal.savedAmount >= goal.targetAmount).length
+  const completedGoals = goals.filter(isGoalFinished).length
   const monthlyTransactions = transactions.filter((transaction) => {
     const date = new Date(transaction.date)
     return date.getMonth() + 1 === month && date.getFullYear() === year
@@ -148,7 +153,7 @@ export default function DashboardPage() {
   }, [transactions])
 
   const hasLoggedToday = activityDays.has(todayKey)
-  const xpTotal = transactions.length * 15 + completedGoals * 100
+  const xpTotal = calculateXp({ transactions, goals, food, water, exercise, supplies })
   const savingsRate = income > 0 ? Math.round(((income - expense) / income) * 100) : 0
 
   const streak = useMemo(() => {
@@ -285,7 +290,7 @@ export default function DashboardPage() {
   const tierGoal = 1000
   const xpIntoTier = xpTotal % tierGoal
   const tierProgressValue = xpTotal > 0 && xpIntoTier === 0 ? tierGoal : xpIntoTier
-  const level = Math.max(1, Math.floor(xpTotal / 200))
+  const level = levelFor(xpTotal)
 
   const levelProgress = {
     level,

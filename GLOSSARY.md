@@ -20,6 +20,15 @@ _Avoid_: Avatar emoji (replaced)
 **Wardrobe Item**:
 One choosable part of the **Character**, such as a hairstyle, top, hat or bag. Colours are not Wardrobe Items.
 
+## XP and Level
+
+**XP**:
+Points worked out from what the user has recorded: each Transaction, each finished savings goal and, up to a daily limit per record date, each **Food Entry**, water entry, **Workout Session** and **Supply**. XP is never spent, and deleting records lowers it.
+_Avoid_: Coins, points to spend
+
+**Level**:
+The user's rank, which follows from **XP** and starts at 1.
+
 ## Food and money
 
 **Food Entry** (รายการอาหาร):
