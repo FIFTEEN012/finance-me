@@ -21,6 +21,8 @@ import { cn } from '@/lib/utils'
 import { CharacterAvatar } from '@/components/character/CharacterAvatar'
 import { DataManager } from '@/components/shared/DataManager'
 import { ThemeToggle } from '@/components/shared/ThemeToggle'
+import { useXp } from '@/hooks/useXp'
+import { levelTitle } from '@/lib/xp'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { useAuthStore } from '@/store/useAuthStore'
 
@@ -54,6 +56,7 @@ export function Sidebar() {
   const pathname = usePathname() ?? ''
   const displayName = useSettingsStore((state) => state.displayName)
   const user = useAuthStore((state) => state.user)
+  const { level } = useXp()
 
   const profileName = displayName.trim() || user?.email?.split('@')[0] || 'Quest Explorer'
 
@@ -127,8 +130,8 @@ export function Sidebar() {
             </Link>
             <div className="overflow-hidden min-w-0">
               <p className="font-bold text-xs truncate text-slate-800 dark:text-white">{profileName}</p>
-              <p className="text-[9px] text-[#3f4a36] dark:text-[#c2cfb4] uppercase font-black opacity-60">
-                Level 5 Pioneer
+              <p className="truncate text-[9px] text-[#3f4a36] dark:text-[#c2cfb4] font-black opacity-60">
+                Lv.{level} {levelTitle(level)}
               </p>
             </div>
           </div>

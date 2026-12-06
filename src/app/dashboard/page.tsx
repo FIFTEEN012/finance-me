@@ -11,7 +11,7 @@ import {
   type RewardBadgeItem,
 } from '@/components/dashboard/forestDashboard'
 import { calcRollover, formatCurrency, formatDateShort } from '@/lib/utils'
-import { isGoalFinished } from '@/lib/xp'
+import { isGoalFinished, levelTitle } from '@/lib/xp'
 import { useXp } from '@/hooks/useXp'
 import { useBillSplitStore } from '@/store/useBillSplitStore'
 import { useBudgetStore } from '@/store/useBudgetStore'
@@ -73,14 +73,6 @@ function getChangeData(
     changeLabel: `${delta > 0 ? '+' : ''}${delta}%`,
     changeTone: delta > 0 ? positiveTone : negativeTone,
   }
-}
-
-function getLevelTitle(level: number) {
-  if (level >= 25) return 'ผู้พิทักษ์คลังสมบัติ'
-  if (level >= 18) return 'หัวหน้าภารกิจการเงิน'
-  if (level >= 12) return 'นักวางแผนตัวจริง'
-  if (level >= 6) return 'นักออมระดับฝึกหัด'
-  return 'ผู้เริ่มต้นเส้นทางการเงิน'
 }
 
 function clampDay(year: number, month: number, day: number) {
@@ -290,7 +282,7 @@ export default function DashboardPage() {
 
   const levelProgress = {
     level,
-    levelTitle: `${getLevelTitle(level)} • Lv.${level}`,
+    levelTitle: `${levelTitle(level)} • Lv.${level}`,
     progressValue: tierProgressValue,
     progressMax: tierGoal,
     progressLabel: `${tierProgressValue} / ${tierGoal} XP`,

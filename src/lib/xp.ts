@@ -38,6 +38,15 @@ export function calculateXp({ transactions, goals, food, water, exercise, suppli
   )
 }
 
+/** The rank name shown beside the Level. */
+export function levelTitle(level: number) {
+  if (level >= 25) return 'ผู้พิทักษ์คลังสมบัติ'
+  if (level >= 18) return 'หัวหน้าภารกิจการเงิน'
+  if (level >= 12) return 'นักวางแผนตัวจริง'
+  if (level >= 6) return 'นักออมระดับฝึกหัด'
+  return 'ผู้เริ่มต้นเส้นทางการเงิน'
+}
+
 export function levelFor(xp: number) {
   return Math.max(1, Math.floor(xp / XP_PER_LEVEL))
 }

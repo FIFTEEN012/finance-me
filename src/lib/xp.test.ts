@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculateXp, isGoalFinished, levelFor, type XpRecords } from './xp'
+import { calculateXp, isGoalFinished, levelFor, levelTitle, type XpRecords } from './xp'
 
 const none: XpRecords = { transactions: [], goals: [], food: [], water: [], exercise: [], supplies: [] }
 const on = (date: string, n = 1) => Array.from({ length: n }, () => ({ date }))
@@ -49,5 +49,19 @@ describe('XP', () => {
 describe('Level', () => {
   it('is one per 200 XP, never below 1', () => {
     expect([0, 199, 200, 399, 400, 2000].map(levelFor)).toEqual([1, 1, 1, 1, 2, 10])
+  })
+})
+
+describe('Level title', () => {
+  it('changes at Levels 6, 12, 18 and 25', () => {
+    const titles = [1, 5, 6, 11, 12, 17, 18, 24, 25, 40].map(levelTitle)
+    expect(new Set(titles).size).toBe(5)
+    expect(titles[0]).toBe(titles[1])
+    expect(titles[1]).not.toBe(titles[2])
+    expect(titles[2]).toBe(titles[3])
+    expect(titles[3]).not.toBe(titles[4])
+    expect(titles[6]).not.toBe(titles[5])
+    expect(titles[8]).not.toBe(titles[7])
+    expect(titles[8]).toBe(titles[9])
   })
 })
