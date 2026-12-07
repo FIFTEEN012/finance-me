@@ -121,6 +121,12 @@ An expense Category marked as buying household products. "ของใช้" is
 An expense Transaction in a Supply Category. One Supply Expense may be linked to many Supplies; a Supply is linked to at most one Supply Expense, and either can exist without the other.
 _Avoid_: Supply purchase, receipt
 
+**Purchase Draft** (ร่างรายการซื้อ):
+The rows proposed from a photo of things bought, which the user checks before anything is saved.
+
+**Remembered Item** (ของที่จำไว้):
+The last confirmed unit price, Category and Supply tracking for one product name, used to fill the next Purchase Draft.
+
 ## Accounts and devices
 
 **User Data** (ข้อมูลของผู้ใช้):
