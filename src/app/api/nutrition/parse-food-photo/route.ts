@@ -3,20 +3,9 @@ import { NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/server-auth'
 import { checkRateLimit } from '@/lib/rateLimiter'
 import { foodPhotoConfidences, foodPhotoItemsFrom, MAX_FOOD_PHOTO_ITEMS } from '@/lib/foodPhoto'
+import { MAX_PHOTO_BYTES, PHOTO_RATE_LIMIT, PHOTO_RATE_WINDOW_MS, readPhotoUpload } from '@/lib/photoUpload'
 
 export const runtime = 'nodejs'
-
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024
-/** Photo reads allowed per signed-in user in each window. */
-const RATE_LIMIT = 10
-const RATE_WINDOW_MS = 10 * 60 * 1000
-
-function actualImageType(bytes: Uint8Array): string | null {
-  if (bytes.length >= 8 && [137, 80, 78, 71, 13, 10, 26, 10].every((value, index) => bytes[index] === value)) return 'image/png'
-  if (bytes.length >= 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return 'image/jpeg'
-  if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP') return 'image/webp'
-  return null
-}
 
 const nullableNumber = { type: ['number', 'null'] }
 const responseJsonSchema = {
@@ -52,7 +41,7 @@ export async function POST(request: Request) {
   if (!apiKey) return NextResponse.json({ error: 'ยังไม่ได้ตั้งค่า Gemini API key บนเซิร์ฟเวอร์' }, { status: 503 })
 
   const length = Number(request.headers.get('content-length'))
-  if (Number.isFinite(length) && length > MAX_IMAGE_BYTES + 100_000) {
+  if (Number.isFinite(length) && length > MAX_PHOTO_BYTES + 100_000) {
     return NextResponse.json({ error: 'รูปมีขนาดใหญ่เกินไป กรุณาลองรูปที่เล็กลง' }, { status: 413 })
   }
 
@@ -62,23 +51,12 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: 'ไฟล์รูปไม่ถูกต้อง' }, { status: 400 })
   }
-  const file = form.get('image')
-  if (!(file instanceof File)) return NextResponse.json({ error: 'กรุณาเลือกรูปอาหาร' }, { status: 400 })
-  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-    return NextResponse.json({ error: 'รองรับเฉพาะ PNG, JPEG และ WebP' }, { status: 415 })
-  }
-  if (file.size === 0 || file.size > MAX_IMAGE_BYTES) {
-    return NextResponse.json({ error: 'รูปต้องมีขนาดไม่เกิน 4 MB' }, { status: 413 })
-  }
-
-  const bytes = new Uint8Array(await file.arrayBuffer())
-  const mimeType = actualImageType(bytes)
-  if (!mimeType || mimeType !== file.type) {
-    return NextResponse.json({ error: 'ข้อมูลไฟล์ไม่ตรงกับชนิดรูป' }, { status: 415 })
-  }
+  const upload = await readPhotoUpload(form, 'กรุณาเลือกรูปอาหาร')
+  if (upload instanceof NextResponse) return upload
+  const { bytes, mimeType } = upload
 
   // Counted only for requests that would reach Gemini.
-  const limit = checkRateLimit(`food-photo:${user.id}`, RATE_LIMIT, RATE_WINDOW_MS)
+  const limit = checkRateLimit(`food-photo:${user.id}`, PHOTO_RATE_LIMIT, PHOTO_RATE_WINDOW_MS)
   if (!limit.allowed) {
     const retryAfter = Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000))
     return NextResponse.json(
