@@ -140,6 +140,8 @@ export interface FoodEntry {
   fatG?: number
   /** Id of the Food Expense (expense Transaction) this entry was bought with, if any. */
   foodExpenseId?: string
+  /** The Dish ticked as eaten in the Daily Plan, if this entry came from it. */
+  dishId?: string
   createdAt: string
 }
 
@@ -363,6 +365,21 @@ export interface Subscription {
 
 export type DishTag = 'pork' | 'beef' | 'chicken' | 'seafood' | 'egg' | 'dairy' | 'nut' | 'gluten'
 export type DishSource = 'bought' | 'home'
+export type MainMeal = Exclude<MealType, 'snack'>
+
+export interface DailyPlanSettings {
+  /** Dishes carrying any of these are never suggested. */
+  avoid: DishTag[]
+  preference: Record<MainMeal, DishSource | 'any'>
+}
+
+/** The Dishes picked for 7 days, by id. */
+export interface WeekMenu {
+  startDate: string // YYYY-MM-DD
+  source: 'ai' | 'rules'
+  days: { date: string; meals: Partial<Record<MealType, string>> }[]
+  createdAt: string
+}
 
 /** Dish (เมนู): one food in the library or added by the user, with its energy and macros. */
 export interface Dish {
