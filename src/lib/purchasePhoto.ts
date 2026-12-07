@@ -11,7 +11,7 @@ export interface PurchasePhotoItem {
 export const MAX_PURCHASE_ITEMS = 20
 export const MAX_PURCHASE_NAME = 80
 
-const wholeQuantity = (value: unknown) =>
+export const wholeQuantity = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.min(99, Math.max(1, Math.round(value))) : 1
 
 /** The usable rows of an untrusted `{ items }` reply. */
