@@ -1,5 +1,6 @@
 import type { StoreApi } from 'zustand'
 import { useCharacterStore } from '@/store/useCharacterStore'
+import { useMarathonPlanStore } from '@/store/useMarathonPlanStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { useSupplyCategoryStore } from '@/store/useSupplyCategoryStore'
 import { useWorkoutPlanStore } from '@/store/useWorkoutPlanStore'
@@ -62,3 +63,6 @@ export const characterKind = fieldsKind('character', useCharacterStore, ['charac
 
 /** The Categories the user marked as Supply Categories. */
 export const supplyCategoriesKind = fieldsKind('supply-categories', useSupplyCategoryStore, ['markedIds'])
+
+/** The user's one Marathon Plan. */
+export const marathonPlanKind = fieldsKind('marathon-plan', useMarathonPlanStore, ['plan'])

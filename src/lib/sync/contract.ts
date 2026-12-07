@@ -43,6 +43,7 @@ export const SHARED_TABLE_KINDS = [
   'weekly-plan',
   'character',
   'supply-categories',
+  'marathon-plan',
 ] as const
 export type SharedTableKind = (typeof SHARED_TABLE_KINDS)[number]
 
