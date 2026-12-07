@@ -129,6 +129,23 @@ describe('dayView', () => {
     expect(slot(view([]), 'lunch')).toMatchObject({ adjusted: false, dish: { id: 'l600' } })
   })
 
+  it('keeps a dish the user picked when it fits what is left after over-eating', () => {
+    const dishes = [...SMALL, dish('l500', 500, ['lunch'])]
+    const menu = { ...stored, days: [{ date: DAY, meals: { ...stored.days[0].meals, lunch: 'l500' } }] }
+    const v = view([ate('breakfast', 600)], { dishes, menu })
+    expect(slot(v, 'lunch')).toMatchObject({ adjusted: false, dish: { id: 'l500' } })
+    expect(slot(v, 'dinner')?.dish?.id).toBe('d260')
+  })
+
+  it('limits what may be swapped in once the user has over-eaten', () => {
+    expect(slot(view([]), 'lunch')?.maxKcal).toBeNull()
+    const limit = slot(view([ate('breakfast', 900)]), 'lunch')!.maxKcal!
+    expect(limit).toBe(342)
+    const dishes = [...SMALL, dish('l340', 340, ['lunch'])]
+    const got = alternatives({ meal: 'lunch', current: 'l300', target: 1500, maxKcal: limit, dishes, settings: settings() })
+    expect(got.map((d) => d.id)).toEqual(['l340'])
+  })
+
   it('does not lighten the day below the floor', () => {
     const v = view([ate('breakfast', 900)], { floor: 1500 })
     const planned = v.eatenKcal + v.slots.reduce((sum, s) => sum + (s.dish?.kcal ?? 0), 0)

@@ -102,13 +102,15 @@ export function alternatives(input: {
   meal: MealType
   current: string
   target: number
+  /** The day slot's limit after over-eating. */
+  maxKcal?: number | null
   dishes: Dish[]
   settings: DailyPlanSettings
 }): Dish[] {
-  const { meal, current, target, dishes, settings } = input
+  const { meal, current, target, maxKcal, dishes, settings } = input
   const aim = meal === 'snack' ? (dishes.find((d) => d.id === current)?.kcal ?? SNACK_FROM_KCAL) : target * SHARE[meal]
   return dishesFor(meal, dishes, settings)
-    .filter((d) => d.id !== current)
+    .filter((d) => d.id !== current && (maxKcal == null || d.kcal <= maxKcal))
     .sort((a, b) => Math.abs(a.kcal - aim) - Math.abs(b.kcal - aim) || a.id.localeCompare(b.id))
     .slice(0, 3)
 }
@@ -120,6 +122,8 @@ export interface DaySlot {
   eaten: FoodEntry[]
   /** Swapped for a lighter dish because the user over-ate. */
   adjusted: boolean
+  /** After over-eating, the heaviest dish that may be swapped in; null otherwise. */
+  maxKcal: number | null
 }
 
 export interface DayView {
@@ -164,6 +168,7 @@ export function dayView(input: {
 
   const plannedForEaten = sum(planned) - sum(left)
   const ateExtra = eatenKcal > plannedForEaten && eatenKcal + sum(left) > target
+  const limits: Partial<Record<MealType, number>> = {}
   if (ateExtra) {
     const mains = MAIN_MEALS.filter((m) => left[m])
     const shares = mains.reduce((total, m) => total + SHARE[m], 0)
@@ -173,10 +178,13 @@ export function dayView(input: {
       const lighter = dishesFor(meal, dishes, settings)
         .filter((d) => d.kcal < current.kcal)
         .sort((a, b) => a.kcal - b.kcal || a.id.localeCompare(b.id))
-      left[meal] = lighter.filter((d) => d.kcal <= budget).at(-1) ?? lighter[0] ?? current
+      // A dish that already fits stays, so the user's own swap is not undone.
+      if (current.kcal > budget) left[meal] = lighter.filter((d) => d.kcal <= budget).at(-1) ?? lighter[0] ?? current
+      limits[meal] = Math.floor(budget)
     }
     if (left.snack && target - eatenKcal - (sum(left) - left.snack.kcal) < SNACK_FROM_KCAL) delete left.snack
     raise(left, mains, floor - eatenKcal, dishes, settings)
+    for (const meal of mains) limits[meal] = Math.max(limits[meal]!, left[meal]!.kcal)
   }
 
   const slots = ([...MAIN_MEALS, 'snack'] as MealType[])
@@ -185,6 +193,7 @@ export function dayView(input: {
       dish: left[meal] ?? null,
       eaten: eaten(meal),
       adjusted: Boolean(left[meal] && left[meal]!.id !== planned[meal]?.id),
+      maxKcal: limits[meal] ?? null,
     }))
     .filter((s) => s.meal !== 'snack' || s.dish || s.eaten.length)
   const total = eatenKcal + sum(left)
