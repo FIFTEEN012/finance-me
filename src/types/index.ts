@@ -360,3 +360,22 @@ export interface Subscription {
   createdAt: string
 }
 
+
+export type DishTag = 'pork' | 'beef' | 'chicken' | 'seafood' | 'egg' | 'dairy' | 'nut' | 'gluten'
+export type DishSource = 'bought' | 'home'
+
+/** Dish (เมนู): one food in the library or added by the user, with its energy and macros. */
+export interface Dish {
+  id: string
+  name: string
+  /** Meals it suits. */
+  meals: MealType[]
+  source: DishSource
+  kcal: number
+  proteinG: number
+  carbsG: number
+  fatG: number
+  tags: DishTag[]
+  /** What to buy and how much; home-made library dishes only. */
+  ingredients?: { name: string; grams: number }[]
+}
