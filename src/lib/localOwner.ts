@@ -49,8 +49,8 @@ const PERSISTED_STORES: ResettableStore[] = [
   useRecurringStore,
 ] as unknown as ResettableStore[]
 
-/** Device Preferences (dashboard layout, onboarding): they belong to the browser, not the account. */
-const DEVICE_PREFERENCE_KEYS: readonly string[] = ['finance-dashboard-layout', 'finance-onboarding']
+/** Device Preferences (dashboard layout, onboarding, supplies view): they belong to the browser, not the account. */
+const DEVICE_PREFERENCE_KEYS: readonly string[] = ['finance-dashboard-layout', 'finance-onboarding', 'finance-supplies-view']
 
 function hasWindow(): boolean {
   return typeof window !== 'undefined'
@@ -85,7 +85,7 @@ function safeRemove(key: string) {
 /**
  * Empties this browser's copy of User Data: the stores in memory and their
  * persisted keys (plus the old migrated-to-neon flag). Device Preferences
- * (dashboard layout, onboarding) are kept. Does not touch the sync engine's
+ * (dashboard layout, onboarding, supplies view) are kept. Does not touch the sync engine's
  * queue: callers reset it afterwards (deviceAccount on account switch and
  * sign-out, resetUserData on Reset), so the removals are never uploaded.
  */
@@ -145,7 +145,7 @@ function deviceAccount(): DeviceAccount {
  * - Another account's data (its session ended without signing out): it is
  *   cleared first (store keys, their __synced_at/__modified_at markers, the
  *   old migrated-to-neon flag, in-memory stores, the sync queue); returns
- *   true. Device Preferences (dashboard layout, onboarding) are kept.
+ *   true. Device Preferences (dashboard layout, onboarding, supplies view) are kept.
  */
 export function ensureLocalDataBelongsTo(userId: string): boolean {
   if (!hasWindow() || !userId) return false

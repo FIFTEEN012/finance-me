@@ -120,7 +120,7 @@ _Avoid_: Supply purchase, receipt
 Everything the user records about their money, health and supplies, plus their own settings. It belongs to the signed-in user and is the same on every device.
 
 **Device Preference** (ค่าของเครื่อง):
-A choice that applies only to the device it was made on, such as dashboard layout or onboarding progress. It never follows the user to another device.
+A choice that applies only to the device it was made on, such as dashboard layout, onboarding progress or whether supplies show as a list or a grid. It never follows the user to another device.
 
 **Sign-in** (เข้าสู่ระบบ):
 Required before anything in the app can be seen or used; there is no trying it out signed out.

@@ -2,7 +2,7 @@
 
 /**
  * localStorage keys of the zustand persisted stores: the User Data stores and
- * the Device Preferences (dashboard layout, onboarding). Backups carry these
+ * the Device Preferences (dashboard layout, onboarding, supplies view). Backups carry these
  * keys; clearing User Data removes them (except the Device Preferences).
  */
 export const PERSISTED_STORE_KEYS = [
@@ -14,6 +14,7 @@ export const PERSISTED_STORE_KEYS = [
   'finance-monthly-expense-logs',
   'finance-dashboard-layout',
   'finance-onboarding',
+  'finance-supplies-view',
   'finance-bill-splits',
   'finance-debts',
   'finance-recurring-rules',
@@ -38,6 +39,7 @@ export async function rehydrateAllStores() {
     import('@/store/useMonthlyExpenseStore').then((m) => m.useMonthlyExpenseStore),
     import('@/store/useDashboardStore').then((m) => m.useDashboardStore),
     import('@/store/useOnboardingStore').then((m) => m.useOnboardingStore),
+    import('@/store/useSuppliesViewStore').then((m) => m.useSuppliesViewStore),
     import('@/store/useBillSplitStore').then((m) => m.useBillSplitStore),
     import('@/store/useDebtStore').then((m) => m.useDebtStore),
     import('@/store/useRecurringStore').then((m) => m.useRecurringStore),
