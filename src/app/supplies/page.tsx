@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { CircleCheck, Package, Pencil, Plus, RotateCcw, ShoppingBasket, Trash2 } from 'lucide-react'
+import { CircleCheck, LayoutGrid, List, Package, Pencil, Plus, RotateCcw, ShoppingBasket, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { SupplyForm } from '@/components/supplies/SupplyForm'
 import { FinishSupplyDialog } from '@/components/supplies/FinishSupplyDialog'
 import { SupplyInput, useSupplyStore } from '@/store/useSupplyStore'
+import { useSuppliesViewStore } from '@/store/useSuppliesViewStore'
 import { todayKey } from '@/lib/recurring'
 import { FillGauge } from '@/components/shared/FillGauge'
 import { dailyUsage, forecast, formatAmount, formatDuration, productKey, remaining, supplyShape, usageDays } from '@/lib/supplies'
@@ -40,6 +41,7 @@ function usageDetails(item: SupplyItem, today: string): string[] {
 
 export default function SuppliesPage() {
   const { items, addItem, updateItem, deleteItem, markFinished, markInUse, restock } = useSupplyStore()
+  const { view, setView } = useSuppliesViewStore()
   const today = todayKey()
 
   const [formOpen, setFormOpen] = useState(false)
@@ -98,9 +100,31 @@ export default function SuppliesPage() {
             บันทึกวันที่ซื้อหรือเริ่มใช้ ระบบจะนับวันไปเรื่อย ๆ พอใช้หมดก็กดว่าหมดแล้ว จะรู้ว่าแต่ละชิ้นใช้ได้กี่วัน
           </p>
         </div>
-        <Button onClick={openNew} className="gap-1.5">
-          <Plus className="w-4 h-4" /> เพิ่มของใช้
-        </Button>
+        <div className="flex items-center gap-2">
+          <div role="group" aria-label="รูปแบบการแสดงผล" className="flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5">
+            {([['list', List, 'แบบรายการ'], ['grid', LayoutGrid, 'แบบตาราง']] as const).map(([value, Icon, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-label={label}
+                aria-pressed={view === value}
+                title={label}
+                onClick={() => setView(value)}
+                className={cn(
+                  'rounded-md p-1.5 transition-colors',
+                  view === value
+                    ? 'bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-900'
+                    : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800',
+                )}
+              >
+                <Icon className="w-4 h-4" />
+              </button>
+            ))}
+          </div>
+          <Button onClick={openNew} className="gap-1.5">
+            <Plus className="w-4 h-4" /> เพิ่มของใช้
+          </Button>
+        </div>
       </div>
 
       {items.length === 0 ? (
@@ -116,11 +140,51 @@ export default function SuppliesPage() {
             {inUse.length === 0 && (
               <p className="text-sm text-slate-500 dark:text-slate-400">ไม่มีของที่กำลังใช้</p>
             )}
+            <div className={view === 'grid' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4' : 'space-y-3'}>
             {inUse.map((item) => {
               const elapsed = usageDays(item, today)
               const plan = forecast(item, items, today)
               const left = remaining(item, items, today)
               const details = usageDetails(item, today)
+              if (view === 'grid') {
+                return (
+                  <PressCard
+                    key={item.id}
+                    shadow="0 4px 0 0 #e5e5e5"
+                    shadowHover="0 2px 0 0 #e5e5e5"
+                    className="flex flex-col items-center gap-2 p-3 rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-center"
+                  >
+                    <FillGauge shape={supplyShape(item)} level={left.level} className="w-16 h-[5.6rem]" />
+                    <p className="w-full font-bold text-slate-800 dark:text-slate-100 break-words">{item.name}</p>
+                    {left.needsRestock && (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                        ควรซื้อเพิ่ม
+                      </span>
+                    )}
+                    <p className="text-lg font-black num tabular-nums text-slate-800 dark:text-slate-100">
+                      {elapsed} <span className="text-xs font-bold">วัน</span>
+                    </p>
+                    {plan && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {plan.overdueDays > 0
+                          ? `นานกว่าปกติ ${plan.overdueDays} วัน`
+                          : `หมดราว ${formatThaiDate(plan.expectedEndDate)}`}
+                      </p>
+                    )}
+                    <div className="mt-auto flex w-full items-center justify-between pt-1">
+                      <Button variant="ghost" size="icon" aria-label={`แก้ไข ${item.name}`} onClick={() => openEdit(item)}>
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" aria-label={`ลบ ${item.name}`} onClick={() => setDeleting(item)}>
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                      <Button size="sm" className="gap-1" onClick={() => setFinishing(item)}>
+                        <CircleCheck className="w-4 h-4" /> หมด
+                      </Button>
+                    </div>
+                  </PressCard>
+                )
+              }
               return (
                 <PressCard
                   key={item.id}
@@ -188,6 +252,7 @@ export default function SuppliesPage() {
                 </PressCard>
               )
             })}
+            </div>
           </section>
 
           {finished.length > 0 && (

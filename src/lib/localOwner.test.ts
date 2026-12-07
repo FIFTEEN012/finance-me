@@ -76,7 +76,7 @@ describe('localOwner - ensureLocalDataBelongsTo', () => {
 
     expect(ensureLocalDataBelongsTo('user-b')).toBe(true)
 
-    const devicePreferences = ['finance-dashboard-layout', 'finance-onboarding']
+    const devicePreferences = ['finance-dashboard-layout', 'finance-onboarding', 'finance-supplies-view']
     for (const key of PERSISTED_STORE_KEYS) {
       if (devicePreferences.includes(key)) {
         expect(data.has(key), key).toBe(true)
