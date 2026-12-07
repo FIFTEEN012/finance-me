@@ -1,12 +1,13 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Settings2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { ProfileDialog } from '@/components/nutrition/ProfileDialog'
 import { ExerciseRow } from '@/components/today/ExerciseRow'
 import { MealRow } from '@/components/today/MealRow'
+import { PlanSettingsDialog } from '@/components/today/PlanSettingsDialog'
 import { Button } from '@/components/ui/button'
 import { dailyTarget } from '@/lib/dailyTarget'
 import { LIBRARY } from '@/lib/dishes/library'
@@ -36,6 +37,7 @@ export default function TodayPage() {
   const [planning, setPlanning] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   const target = profile ? dailyTarget(profile, calorieGoal, exercise, today) : null
   const planned = menu?.days.some((d) => d.date === today) ? menu : null
@@ -69,9 +71,14 @@ export default function TodayPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <h2 className="text-xl font-black text-slate-800 dark:text-slate-100">แผนประจำวัน</h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400">เมนูและการออกกำลังของวันนี้ ตามเป้าแคลอรี่ของคุณ</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-xl font-black text-slate-800 dark:text-slate-100">แผนประจำวัน</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">เมนูและการออกกำลังของวันนี้ ตามเป้าแคลอรี่ของคุณ</p>
+        </div>
+        <Button type="button" variant="outline" onClick={() => setSettingsOpen(true)} className="gap-1.5">
+          <Settings2 className="h-4 w-4" aria-hidden /> ตั้งค่าแผน
+        </Button>
       </div>
 
       {!target ? (
@@ -144,6 +151,7 @@ export default function TodayPage() {
         ตัวเลขเป็นค่าประมาณ ไม่ใช่คำแนะนำทางการแพทย์ ผู้มีโรคประจำตัว ตั้งครรภ์ หรือให้นมบุตร ควรปรึกษาแพทย์หรือนักกำหนดอาหาร
       </p>
 
+      <PlanSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
       <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} profile={profile} onSubmit={saveProfile} />
     </div>
   )

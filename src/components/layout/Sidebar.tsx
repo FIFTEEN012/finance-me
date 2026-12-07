@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import {
+import { CalendarCheck,
   LayoutDashboard,
   ArrowLeftRight,
   PiggyBank,
@@ -34,6 +34,7 @@ const groupedNav = [
       { href: '/transactions', label: 'ธุรกรรม', icon: ArrowLeftRight },
       { href: '/recurring', label: 'รายการประจำ', icon: Repeat },
       { href: '/supplies', label: 'ของใช้', icon: Package },
+      { href: '/today', label: 'แผนประจำวัน', icon: CalendarCheck },
       { href: '/nutrition', label: 'แคลอรี่ น้ำ & ออกกำลัง', icon: Apple },
       { href: '/workouts', label: 'ท่าออกกำลังกาย', icon: Dumbbell },
       { href: '/budgets', label: 'งบประมาณ', icon: PiggyBank },
