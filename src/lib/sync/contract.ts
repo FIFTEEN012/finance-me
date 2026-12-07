@@ -48,6 +48,7 @@ export const SHARED_TABLE_KINDS = [
   'dish',
   'daily-plan-settings',
   'week-menu',
+  'seen-update',
 ] as const
 export type SharedTableKind = (typeof SHARED_TABLE_KINDS)[number]
 

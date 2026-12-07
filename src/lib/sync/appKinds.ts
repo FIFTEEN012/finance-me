@@ -16,6 +16,7 @@ import {
   characterKind,
   dailyPlanSettingsKind,
   marathonPlanKind,
+  seenUpdateKind,
   settingsKind,
   supplyCategoriesKind,
   weekMenuKind,
@@ -64,4 +65,5 @@ export const APP_SYNC_KINDS: SyncKindAdapter[] = [
   arrayKind({ kind: 'dish', store: useDailyPlanStore, field: 'dishes' }),
   dailyPlanSettingsKind,
   weekMenuKind,
+  seenUpdateKind,
 ]

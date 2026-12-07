@@ -26,6 +26,7 @@ export const PERSISTED_STORE_KEYS = [
   'finance-marathon-plan',
   'finance-remembered-items',
   'finance-daily-plan',
+  'finance-seen-update',
 ] as const
 
 /**
@@ -54,6 +55,7 @@ export async function rehydrateAllStores() {
     import('@/store/useMarathonPlanStore').then((m) => m.useMarathonPlanStore),
     import('@/store/useRememberedItemStore').then((m) => m.useRememberedItemStore),
     import('@/store/useDailyPlanStore').then((m) => m.useDailyPlanStore),
+    import('@/store/useSeenUpdateStore').then((m) => m.useSeenUpdateStore),
   ])
 
   type WithPersist = { persist?: { rehydrate?: () => void | Promise<void> } }

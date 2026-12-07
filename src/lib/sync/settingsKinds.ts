@@ -2,6 +2,7 @@ import type { StoreApi } from 'zustand'
 import { useCharacterStore } from '@/store/useCharacterStore'
 import { useDailyPlanStore } from '@/store/useDailyPlanStore'
 import { useMarathonPlanStore } from '@/store/useMarathonPlanStore'
+import { useSeenUpdateStore } from '@/store/useSeenUpdateStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { useSupplyCategoryStore } from '@/store/useSupplyCategoryStore'
 import { useWorkoutPlanStore } from '@/store/useWorkoutPlanStore'
@@ -58,6 +59,9 @@ export const workoutPlanKind = fieldsKind('workout-plan', useWorkoutPlanStore, [
  * done does not collide with ticks on the in-progress plan.
  */
 export const weeklyPlanKind = fieldsKind('weekly-plan', useWorkoutPlanStore, ['weekly'])
+
+/** The newest app update the user has seen. */
+export const seenUpdateKind = fieldsKind('seen-update', useSeenUpdateStore, ['seenId'])
 
 /** The user's one Character. */
 export const characterKind = fieldsKind('character', useCharacterStore, ['character'])
