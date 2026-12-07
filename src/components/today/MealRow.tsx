@@ -5,6 +5,7 @@ import { Check } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { FoodPhotoButton } from '@/components/nutrition/FoodPhotoButton'
+import { IngredientChips } from '@/components/today/IngredientChips'
 import { Button } from '@/components/ui/button'
 import { alternatives, type DaySlot } from '@/lib/mealRules'
 import { MEALS } from '@/lib/nutrition'
@@ -84,11 +85,7 @@ export function MealRow({ date, slot, target, dishes }: Props) {
             </p>
             <p className="num shrink-0 tabular-nums text-slate-600 dark:text-slate-300">{n(dish.kcal)} kcal</p>
           </div>
-          {dish.ingredients && (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {dish.ingredients.map((i) => `${i.name} ${n(i.grams)} ก.`).join(' · ')}
-            </p>
-          )}
+          <IngredientChips dish={dish} />
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" onClick={() => eatDish(date, meal, dish)}>กินแล้ว</Button>
             <Button type="button" variant="outline" size="sm" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>

@@ -1,4 +1,5 @@
 import type { Dish } from '@/types'
+import { ICONS } from './icons'
 import { INGREDIENTS } from './ingredients'
 import { RECIPES, type Recipe } from './recipes'
 
@@ -22,7 +23,7 @@ function dishFrom({ id, name, meals, source, items }: Recipe): Dish {
     carbsG: total('carbsG'),
     fatG: total('fatG'),
     tags: [...new Set(used.flatMap((u) => u.ingredient.tags))],
-    ...(source === 'home' && { ingredients: used.map((u) => ({ name: u.ingredient.name, grams: u.grams })) }),
+    ingredients: used.map((u) => ({ name: u.ingredient.name, grams: u.grams, icon: ICONS[u.ingredient.id] })),
   }
 }
 

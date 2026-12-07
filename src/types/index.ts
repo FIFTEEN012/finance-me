@@ -393,6 +393,6 @@ export interface Dish {
   carbsG: number
   fatG: number
   tags: DishTag[]
-  /** What to buy and how much; home-made library dishes only. */
-  ingredients?: { name: string; grams: number }[]
+  /** What goes in one serving; library dishes only. */
+  ingredients?: { name: string; grams: number; icon: string }[]
 }

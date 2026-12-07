@@ -59,8 +59,22 @@ describe('dish library', () => {
     }
   })
 
-  it('lists ingredients only for home-made dishes', () => {
-    for (const d of LIBRARY) expect(Boolean(d.ingredients), d.name).toBe(d.source === 'home')
+  it('lists every recipe ingredient on its dish, bought or home-made', () => {
+    for (const recipe of RECIPES) {
+      const listed = LIBRARY.find((d) => d.id === recipe.id)?.ingredients
+      expect(listed?.map((i) => [i.name, i.grams]), recipe.name)
+        .toEqual(recipe.items.map(([id, grams]) => [byId.get(id)?.name, grams]))
+    }
+  })
+
+  it('gives every ingredient an icon that Windows 10 can draw', () => {
+    for (const d of LIBRARY) {
+      for (const i of d.ingredients ?? []) {
+        expect(i.icon, i.name).toMatch(/\p{Extended_Pictographic}/u)
+        // Newer than Emoji 12: shows as an empty box on Windows 10.
+        expect(i.icon, i.name).not.toMatch(/[\u{1FA83}-\u{1FA86}\u{1FA96}-\u{1FAFF}\u{1F9CB}]/u)
+      }
+    }
   })
 
   it('leaves choices for someone who avoids all meat, egg and seafood', () => {
