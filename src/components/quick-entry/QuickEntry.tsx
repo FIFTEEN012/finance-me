@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Keyboa
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
-import { Activity, Dumbbell, GlassWater, LayoutGrid, Package, Plus, Utensils, X } from 'lucide-react'
+import { Activity, Camera, Dumbbell, GlassWater, LayoutGrid, Package, Plus, Utensils, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import {
@@ -29,12 +29,14 @@ import {
 } from '@/lib/quickEntry'
 import { CLOSE_SIZE, DESKTOP_MIN_WIDTH, DESKTOP_PLUS, DESKTOP_PLUS_CENTER, PHONE_PLUS_CENTER } from '@/lib/quickEntryPlus'
 import { saveQuickEntry } from '@/lib/saveQuickEntry'
+import { FOOD_PHOTO_TYPES } from '@/lib/foodPhotoClient'
 import { cn } from '@/lib/utils'
 import { useCategoryStore } from '@/store/useCategoryStore'
 import { useQuickEntryStore } from '@/store/useQuickEntryStore'
 import { useTransactionStore } from '@/store/useTransactionStore'
 import type { Category } from '@/types'
 import { showQuickEntryToast } from './quickEntryToast'
+import { PurchasePhotoDialog } from './PurchasePhotoDialog'
 import { DESKTOP_PLUS_BUTTON_CLASS, PLUS_BUTTON_CLASS, PLUS_ICON_CLASS } from './plusButton'
 import { AllCategoriesList, AmountDisplay, CategoryBadge, DateChips, NumberPad, TypeToggle } from './QuickEntryParts'
 
@@ -118,8 +120,13 @@ export function QuickEntry() {
     return () => window.removeEventListener('keydown', onKey)
   }, [setOpen])
 
-  if (!open) return null
-  return createPortal(<QuickEntryOverlay onClose={() => setOpen(false)} />, document.body)
+  return (
+    <>
+      {open && createPortal(<QuickEntryOverlay onClose={() => setOpen(false)} />, document.body)}
+      {/* Outside the overlay, so closing the wheel does not close the draft. */}
+      <PurchasePhotoDialog />
+    </>
+  )
 }
 
 function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
@@ -132,6 +139,8 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
   const type: QuickEntryType = tab === 'HEALTH' ? 'EXPENSE' : tab
   const setHealthForm = useQuickEntryStore((s) => s.setHealthForm)
   const router = useRouter()
+  const setPurchaseFile = useQuickEntryStore((s) => s.setPurchaseFile)
+  const purchaseInput = useRef<HTMLInputElement>(null)
   const [category, setCategory] = useState<Category | null>(null)
   const [amount, setAmount] = useState('')
   const [date, setDate] = useState(todayKey)
@@ -375,6 +384,35 @@ function QuickEntryOverlay({ onClose }: { onClose: () => void }) {
           })}
         </ul>
       </div>
+
+      {tab === 'EXPENSE' && (
+        <div inert={stage !== 'wheel'}>
+          <input
+            ref={purchaseInput}
+            type="file"
+            accept={FOOD_PHOTO_TYPES.join(',')}
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (!file) return
+              onClose()
+              setPurchaseFile(file)
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => purchaseInput.current?.click()}
+            className={cn(
+              'absolute left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border-2 border-white/80 px-4 py-2 text-sm font-black text-white outline-none transition-opacity duration-200 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none',
+              wheelShown ? 'opacity-100' : 'pointer-events-none opacity-0'
+            )}
+            // Kept on screen on short (landscape) screens.
+            style={{ bottom: Math.min(layout.controls.bottom + 56, height - 48) }}
+          >
+            <Camera className="size-4" aria-hidden /> ถ่ายของที่ซื้อ
+          </button>
+        </div>
+      )}
 
       {/* The + becomes × to close */}
       <button

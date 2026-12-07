@@ -34,6 +34,9 @@ interface QuickEntryStore {
   /** The form open from the Health Tab. */
   healthForm: HealthFormId | null
   setHealthForm: (form: HealthFormId | null) => void
+  /** The photo chosen with "ถ่ายของที่ซื้อ", while its Purchase Draft is open. */
+  purchaseFile: File | null
+  setPurchaseFile: (file: File | null) => void
 }
 
 export const useQuickEntryStore = create<QuickEntryStore>()((set) => ({
@@ -45,4 +48,6 @@ export const useQuickEntryStore = create<QuickEntryStore>()((set) => ({
   setSupplyTarget: (supplyTarget) => set({ supplyTarget }),
   healthForm: null,
   setHealthForm: (healthForm) => set({ healthForm }),
+  purchaseFile: null,
+  setPurchaseFile: (purchaseFile) => set({ purchaseFile }),
 }))
