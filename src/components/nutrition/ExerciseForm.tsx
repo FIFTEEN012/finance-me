@@ -16,6 +16,8 @@ interface Props {
   onOpenChange: (open: boolean) => void
   date: string
   editing: ExerciseEntry | null
+  /** Session Type a new entry starts on, with the time left for the user to fill in. */
+  initialActivity?: string
   /** Body weight used to estimate burn; null when no profile yet. */
   weightKg: number | null
   fallbackWeightKg: number
@@ -24,7 +26,7 @@ interface Props {
 
 const selectClass = 'h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm dark:bg-slate-900'
 
-export function ExerciseForm({ open, onOpenChange, date, editing, weightKg, fallbackWeightKg, onSubmit }: Props) {
+export function ExerciseForm({ open, onOpenChange, date, editing, initialActivity, weightKg, fallbackWeightKg, onSubmit }: Props) {
   const [activity, setActivity] = useState('brisk_walk')
   const [customName, setCustomName] = useState('')
   const [minutes, setMinutes] = useState('')
@@ -45,15 +47,15 @@ export function ExerciseForm({ open, onOpenChange, date, editing, weightKg, fall
       setEffort(editing.effort)
       setDistance(editing.distanceKm === undefined ? '' : String(editing.distanceKm))
     } else {
-      setActivity('brisk_walk')
+      setActivity(initialActivity ?? 'brisk_walk')
       setCustomName('')
-      setMinutes('30')
+      setMinutes(initialActivity ? '' : '30')
       setKcal('')
       setKcalTouched(false)
       setEffort(undefined)
       setDistance('')
     }
-  }, [open, editing])
+  }, [open, editing, initialActivity])
 
   const weight = weightKg ?? fallbackWeightKg
   const mins = Number(minutes)

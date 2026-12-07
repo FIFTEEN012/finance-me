@@ -11,6 +11,7 @@ import { PlanEditor } from '@/components/workouts/PlanEditor'
 import { ActivePlanChecklist } from '@/components/workouts/ActivePlanChecklist'
 import { WorkoutBuilder } from '@/components/workouts/WorkoutBuilder'
 import { WeeklyPlanSection } from '@/components/workouts/WeeklyPlanSection'
+import { MarathonPlanSection } from '@/components/workouts/MarathonPlanSection'
 import { DEFAULT_PLAN_ACTIVITY, planMoveFor } from '@/lib/workoutPlan'
 import { useWorkoutPlanStore } from '@/store/useWorkoutPlanStore'
 import {
@@ -98,6 +99,7 @@ export default function WorkoutsPage() {
 
       {active && <ActivePlanChecklist active={active} />}
       <WeeklyPlanSection />
+      <MarathonPlanSection />
       <WorkoutBuilder />
       <div id="plan-editor" className="scroll-mt-20">
         <PlanEditor hasActive={active !== null} />
