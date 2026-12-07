@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { LogOut, Loader2, Shirt } from 'lucide-react'
+import { LogOut, Loader2, Shirt, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   DropdownMenu,
@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { CharacterAvatar } from '@/components/character/CharacterAvatar'
 import { useAuthStore } from '@/store/useAuthStore'
+import { useSeenUpdateStore } from '@/store/useSeenUpdateStore'
 import { signOutOfThisDevice } from '@/lib/signOut'
 import { LOGIN_PATH } from '@/lib/signInGate'
 import { cn } from '@/lib/utils'
@@ -73,6 +74,11 @@ export function UserMenu({ triggerClassName, menuContentClassName }: UserMenuPro
           <DropdownMenuItem onClick={() => router.push('/character')} className="gap-2 cursor-pointer">
             <Shirt className="w-3.5 h-3.5" />
             ตัวละครของฉัน
+          </DropdownMenuItem>
+
+          <DropdownMenuItem onClick={() => useSeenUpdateStore.getState().show()} className="gap-2 cursor-pointer">
+            <Sparkles className="w-3.5 h-3.5" />
+            มีอะไรใหม่
           </DropdownMenuItem>
 
           <DropdownMenuItem

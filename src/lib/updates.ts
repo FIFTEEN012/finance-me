@@ -1,0 +1,30 @@
+/**
+ * What's new in the app, shown to users in Thai. For a change they can see, add
+ * an entry at the top. `id` is the release date; a second entry on the same day
+ * gets a suffix ('2026-12-07.2'). Ids are compared as text to tell what is new.
+ */
+export interface AppUpdate {
+  id: string
+  date: string
+  title: string
+  items: string[]
+}
+
+export const UPDATES: AppUpdate[] = [
+  {
+    id: '2026-12-07',
+    date: '2026-12-07',
+    title: 'แผนประจำวัน ถ่ายของที่ซื้อ และแผนซ้อมวิ่ง',
+    items: [
+      'หน้าใหม่ "แผนประจำวัน" แนะนำเมนูแต่ละมื้อและการออกกำลังของวันนั้น',
+      '"ถ่ายของที่ซื้อ" ในบันทึกด่วน อ่านรูปเป็นร่างรายการให้ตรวจก่อนบันทึก',
+      'สร้างแผนซ้อมวิ่ง 10K ฮาล์ฟ หรือฟูลมาราธอน ได้ที่หน้าท่าออกกำลังกาย',
+    ],
+  },
+]
+
+/** Whether the newest of `updates` (newest first) is newer than the one last seen. */
+export function hasUnseen(updates: AppUpdate[], seenId: string | null): boolean {
+  const latest = updates[0]
+  return !!latest && (seenId === null || latest.id > seenId)
+}

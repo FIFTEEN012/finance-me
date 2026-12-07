@@ -6,6 +6,7 @@ import { LOGIN_PATH, loginUrlFor } from '@/lib/signInGate'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { BottomNav } from './BottomNav'
+import { WhatsNewBar, WhatsNewDialog } from './WhatsNew'
 import { LevelUnlockTracker } from '@/components/character/LevelUnlockTracker'
 import { QuickEntry, QuickEntryButton } from '@/components/quick-entry/QuickEntry'
 import { QuickEntryFoodDialog } from '@/components/quick-entry/QuickEntryFoodDialog'
@@ -97,6 +98,7 @@ function SignedInShell({ children }: { children: React.ReactNode }) {
         )}
       >
         <Topbar />
+        {hydrated && <WhatsNewBar />}
         <main
           className="flex-1 overflow-y-auto px-4 py-6 pb-28 lg:px-8 lg:py-8 lg:pb-28"
         >
@@ -129,6 +131,7 @@ function SignedInShell({ children }: { children: React.ReactNode }) {
       <QuickEntrySupplyDialog />
       <QuickEntryHealthDialogs />
       <GlobalSearch />
+      <WhatsNewDialog />
       {hydrated && !onboardingCompleted && <OnboardingWizard />}
       <PwaRegister />
       <ThemeApplier />
