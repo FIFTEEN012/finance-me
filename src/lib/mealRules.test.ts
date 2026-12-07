@@ -166,6 +166,13 @@ describe('dayView', () => {
     expect(['l300', 'l800']).toContain(slot(v, 'lunch')?.dish?.id)
   })
 
+  it('does not replace two missing dishes with the same one', () => {
+    const dishes = [...SMALL.filter((d) => d.id !== 'l600' && d.id !== 'd450'), dish('any500', 500, ['lunch', 'dinner'])]
+    const v = view([], { dishes })
+    expect(slot(v, 'lunch')?.dish?.id).toBe('any500')
+    expect(slot(v, 'dinner')?.dish?.id).not.toBe('any500')
+  })
+
   it('has no dish for a slot nothing is allowed in', () => {
     const v = view([], { dishes: SMALL.filter((d) => !d.meals.includes('dinner')) })
     expect(slot(v, 'dinner')?.dish).toBeNull()

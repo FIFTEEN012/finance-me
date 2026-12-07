@@ -157,7 +157,7 @@ export function dayView(input: {
     const kept = candidates.find((d) => d.id === stored[meal])
     if (kept) planned[meal] = kept
     else if (meal !== 'snack') {
-      const taken = new Set(Object.values(stored))
+      const taken = new Set([...Object.values(stored), ...Object.values(planned).map((d) => d.id)])
       const dish = nearest(candidates.filter((d) => !taken.has(d.id)), target * SHARE[meal])
       if (dish) planned[meal] = dish
     }

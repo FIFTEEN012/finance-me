@@ -125,7 +125,15 @@ export default function TodayPage() {
           )}
 
           <section className={card} aria-labelledby="today-meals">
-            <h3 id="today-meals" className="font-bold text-slate-700 dark:text-slate-200">มื้ออาหารวันนี้</h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 id="today-meals" className="font-bold text-slate-700 dark:text-slate-200">มื้ออาหารวันนี้</h3>
+              {view && (
+                <Button type="button" variant="ghost" size="sm" onClick={makeWeek} disabled={planning} className="h-7 gap-1 text-xs">
+                  {planning && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
+                  {planning ? 'กำลังจัดเมนู...' : 'จัด 7 วันใหม่'}
+                </Button>
+              )}
+            </div>
             {view ? (
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                 {view.slots.map((slot) => (
