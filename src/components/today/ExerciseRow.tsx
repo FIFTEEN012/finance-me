@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Check, Dumbbell } from 'lucide-react'
 
+import { PreRunFood } from '@/components/today/PreRunFood'
 import { Button } from '@/components/ui/button'
 import type { ScheduleEntryKind } from '@/lib/marathonSchedule'
 import { exerciseToday } from '@/lib/todayActions'
@@ -57,6 +58,8 @@ export function ExerciseRow({ today }: { today: string }) {
           )}
         </div>
       )}
+
+      {day.run && day.run.status !== 'done' && <PreRunFood run={day.run} />}
 
       {!day.weekly && !day.run && (
         <p className="text-sm text-slate-500 dark:text-slate-400">
