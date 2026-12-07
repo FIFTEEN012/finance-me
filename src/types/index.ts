@@ -95,6 +95,16 @@ export interface RecurringTransaction {
   createdAt: string
 }
 
+/** The last confirmed price, category and Supply tracking of one product name (id = productKey). */
+export interface RememberedItem {
+  id: string
+  name: string
+  unitPrice: number
+  categoryId: string
+  trackSupply: boolean
+  updatedAt: string
+}
+
 export interface SupplyItem {
   id: string
   name: string

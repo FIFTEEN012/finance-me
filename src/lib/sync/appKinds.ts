@@ -1,4 +1,5 @@
 import { useSupplyStore } from '@/store/useSupplyStore'
+import { useRememberedItemStore } from '@/store/useRememberedItemStore'
 import { useCategoryStore } from '@/store/useCategoryStore'
 import { useBudgetStore } from '@/store/useBudgetStore'
 import { useGoalStore } from '@/store/useGoalStore'
@@ -56,4 +57,5 @@ export const APP_SYNC_KINDS: SyncKindAdapter[] = [
   characterKind,
   supplyCategoriesKind,
   marathonPlanKind,
+  arrayKind({ kind: 'remembered-item', store: useRememberedItemStore, field: 'items' }),
 ]
