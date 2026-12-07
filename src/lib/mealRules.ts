@@ -176,7 +176,7 @@ export function dayView(input: {
       const current = left[meal]!
       const budget = ((target - eatenKcal) * SHARE[meal]) / shares
       const lighter = dishesFor(meal, dishes, settings)
-        .filter((d) => d.kcal < current.kcal)
+        .filter((d) => d.kcal < current.kcal && !mains.some((m) => m !== meal && left[m]?.id === d.id))
         .sort((a, b) => a.kcal - b.kcal || a.id.localeCompare(b.id))
       // A dish that already fits stays, so the user's own swap is not undone.
       if (current.kcal > budget) left[meal] = lighter.filter((d) => d.kcal <= budget).at(-1) ?? lighter[0] ?? current

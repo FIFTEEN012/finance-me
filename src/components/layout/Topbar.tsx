@@ -17,6 +17,7 @@ const pageTitles: Record<string, string> = {
   '/goals': 'เป้าหมายการออม',
   '/recurring': 'รายการประจำ',
   '/supplies': 'ของใช้',
+  '/today': 'แผนประจำวัน',
   '/character': 'ตัวละครของฉัน',
   '/nutrition': 'แคลอรี่ น้ำ & ออกกำลัง',
   '/workouts': 'ท่าออกกำลังกาย',

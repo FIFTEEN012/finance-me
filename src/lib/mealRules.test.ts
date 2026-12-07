@@ -129,6 +129,13 @@ describe('dayView', () => {
     expect(slot(view([]), 'lunch')).toMatchObject({ adjusted: false, dish: { id: 'l600' } })
   })
 
+  it('does not lighten two meals into the same dish', () => {
+    const dishes = [...SMALL, dish('soup', 270, ['lunch', 'dinner']), dish('d300', 300, ['dinner'])]
+      .filter((d) => d.id !== 'l300' && d.id !== 'd260')
+    const v = view([ate('breakfast', 900)], { dishes })
+    expect(slot(v, 'lunch')?.dish?.id).not.toBe(slot(v, 'dinner')?.dish?.id)
+  })
+
   it('keeps a dish the user picked when it fits what is left after over-eating', () => {
     const dishes = [...SMALL, dish('l500', 500, ['lunch'])]
     const menu = { ...stored, days: [{ date: DAY, meals: { ...stored.days[0].meals, lunch: 'l500' } }] }
