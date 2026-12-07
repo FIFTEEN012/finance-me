@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { loginUrlFor } from '@/lib/signInGate'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { Choice } from '@/components/workouts/Choice'
+import { WEEKDAY_LABEL, WeekdayPicker } from '@/components/workouts/WeekdayPicker'
 import { INFO_SOFT, PRIMARY_FILL, PRIMARY_SOFT, pillToggleClass, tactileShadow } from '@/components/workouts/questTones'
 import { MOVE_LEVELS, TRAINING_FOCUSES, getMove, groupLabel, type MoveGroup, type MoveLevel } from '@/lib/moves'
 import {
@@ -36,17 +37,6 @@ import { useNutritionStore } from '@/store/useNutritionStore'
 import { useWorkoutPlanStore } from '@/store/useWorkoutPlanStore'
 import type { WeeklyPlanChoices, WeeklyPlanDay } from '@/types'
 
-/** Monday first, as the rest of the app shows a week. Values are Date#getDay. */
-const WEEKDAYS = [
-  { value: 1, label: 'จ' },
-  { value: 2, label: 'อ' },
-  { value: 3, label: 'พ' },
-  { value: 4, label: 'พฤ' },
-  { value: 5, label: 'ศ' },
-  { value: 6, label: 'ส' },
-  { value: 0, label: 'อา' },
-]
-const WEEKDAY_LABEL = Object.fromEntries(WEEKDAYS.map((d) => [d.value, d.label])) as Record<number, string>
 const FOCUS_LABEL = Object.fromEntries(TRAINING_FOCUSES.map((f) => [f.value, f.label])) as Record<string, string>
 const LENGTH_OPTIONS = PLAN_LENGTHS.map((n) => ({ value: n as number, label: `${n} นาที` }))
 
@@ -69,30 +59,6 @@ function dayTitle(day: WeeklyPlanDay): string {
 
 /** Who makes the Weekly Plan: the Coach (AI, signed in only) or the rule-based builder. */
 type PlanMethod = 'coach' | 'builder'
-
-function WeekdayPicker({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
-  return (
-    <div role="group" aria-label="วันที่จะออกกำลังกาย" className="flex flex-wrap items-center gap-1.5">
-      <span className="mr-1 w-full text-xs font-bold text-slate-500 sm:w-auto dark:text-slate-400">
-        วันที่ฝึก ({MIN_TRAINING_DAYS}–{MAX_TRAINING_DAYS} วัน)
-      </span>
-      {WEEKDAYS.map((d) => {
-        const active = value.includes(d.value)
-        return (
-          <button
-            key={d.value}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(active ? value.filter((v) => v !== d.value) : [...value, d.value])}
-            className={cn(pillToggleClass(active), 'h-9 min-w-9 px-2 text-xs')}
-          >
-            {d.label}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
 
 /**
  * The form for planning a week; calls `onPlan` with the choices and who
@@ -132,7 +98,12 @@ function WeeklyPlanForm({
         }
       }}
     >
-      <WeekdayPicker value={weekdays} onChange={setWeekdays} />
+      <WeekdayPicker
+        label={`วันที่ฝึก (${MIN_TRAINING_DAYS}–${MAX_TRAINING_DAYS} วัน)`}
+        groupLabel="วันที่จะออกกำลังกาย"
+        value={weekdays}
+        onChange={setWeekdays}
+      />
       {!daysOk && (
         <p className="text-xs text-amber-700 dark:text-amber-400">
           เลือก {MIN_TRAINING_DAYS}–{MAX_TRAINING_DAYS} วันต่อสัปดาห์
