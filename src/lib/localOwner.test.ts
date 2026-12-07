@@ -185,6 +185,24 @@ describe('localOwner - ensureLocalDataBelongsTo', () => {
     expect(useOnboardingStore.getState().completed).toBe(true)
   })
 
+  it("empties the previous owner's Marathon Plan", async () => {
+    data.set('finance-owner-id', 'user-a')
+    const { ensureLocalDataBelongsTo } = await load()
+    const { useMarathonPlanStore } = await import('@/store/useMarathonPlanStore')
+    useMarathonPlanStore.getState().createPlan({
+      raceDay: '2027-02-28',
+      distance: 'half',
+      level: 'beginner',
+      runWeekdays: [2, 4, 0],
+      today: '2026-12-07',
+    })
+
+    expect(ensureLocalDataBelongsTo('user-b')).toBe(true)
+
+    expect(useMarathonPlanStore.getState().plan).toBeNull()
+    expect(data.get('finance-marathon-plan') ?? '').not.toContain('2027-02-28')
+  })
+
   it('does not throw when localStorage throws', async () => {
     const throwing = () => {
       throw new Error('SecurityError')

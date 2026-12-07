@@ -72,6 +72,23 @@ describe('backup file and the removed portfolio', () => {
     expect(file.stores['finance-transactions'].state.transactions).toEqual([tx])
   })
 
+  it('imports the Marathon Plan of a backup and queues it for the other devices', async () => {
+    const plan = { raceDay: '2027-02-28', distance: 'half', level: 'beginner', runWeekdays: [2, 4, 0] }
+    const file = JSON.stringify({
+      version: 2,
+      stores: { 'finance-marathon-plan': { state: { plan }, version: 0 } },
+    })
+    const { parseBackup, importBackup } = await import('./backupFile')
+    const { useMarathonPlanStore } = await import('@/store/useMarathonPlanStore')
+
+    await importBackup(parseBackup(file)!)
+
+    expect(useMarathonPlanStore.getState().plan).toEqual(plan)
+    expect(JSON.parse(data.get('finance-sync-queue') ?? '[]')).toEqual([
+      expect.objectContaining({ kind: 'marathon-plan', data: { plan } }),
+    ])
+  })
+
   it('imports an old backup that has a portfolio section, skipping that section', async () => {
     const old = JSON.stringify({
       version: 2,

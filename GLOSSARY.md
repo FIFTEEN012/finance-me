@@ -78,6 +78,13 @@ _Avoid_: Routine, program
 The Workout Plans for the days of the week the user chose to train, one per training day. A user has at most one Weekly Plan at a time; on a training day its Workout Plan is offered for review before starting.
 _Avoid_: Program, schedule
 
+**Marathon Plan** (แผนซ้อมวิ่ง):
+The running days leading up to **Race Day**, built by fixed rules from the distance (10K, half or full), the user's level and the weekdays they run. A user has at most one at a time, separate from the Weekly Plan. A day of it is done when a running Workout Session is recorded that day and missed once it passes without one; the plan is not rearranged.
+_Avoid_: Running program, training schedule
+
+**Race Day** (วันแข่ง):
+The date the user sets as the end of their Marathon Plan. It is the race itself, not a training day.
+
 **Coach** (โค้ช):
 The AI that drafts a Weekly Plan from the user's goal, available days, time, equipment, level and recent Workout Sessions. It only chooses Moves from the library and their sets, reps and rest; it never writes how to do a Move.
 _Avoid_: Trainer, assistant
