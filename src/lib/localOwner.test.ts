@@ -203,6 +203,18 @@ describe('localOwner - ensureLocalDataBelongsTo', () => {
     expect(data.get('finance-marathon-plan') ?? '').not.toContain('2027-02-28')
   })
 
+  it("empties the previous owner's Remembered Items", async () => {
+    data.set('finance-owner-id', 'user-a')
+    const { ensureLocalDataBelongsTo } = await load()
+    const { useRememberedItemStore } = await import('@/store/useRememberedItemStore')
+    useRememberedItemStore.setState({ items: [{ id: 'soap-a' } as never] })
+
+    expect(ensureLocalDataBelongsTo('user-b')).toBe(true)
+
+    expect(useRememberedItemStore.getState().items).toEqual([])
+    expect(data.get('finance-remembered-items') ?? '').not.toContain('soap-a')
+  })
+
   it('does not throw when localStorage throws', async () => {
     const throwing = () => {
       throw new Error('SecurityError')
