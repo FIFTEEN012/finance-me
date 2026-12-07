@@ -10,10 +10,17 @@ vi.mock('@google/genai', () => ({
 }))
 vi.mock('@/lib/server-auth', () => ({ getCurrentUser: vi.fn() }))
 vi.mock('@/lib/coachData', () => ({ readCoachData: vi.fn() }))
+// Only the two database calls are faked: the real messages and Retry-After logic stay in play.
+const quota = vi.hoisted(() => ({ reserveAiUsage: vi.fn(), refundAiUsage: vi.fn() }))
+vi.mock('@/lib/aiUsage', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/aiUsage')>()),
+  ...quota,
+}))
 
 import { POST } from './route'
 import { getCurrentUser } from '@/lib/server-auth'
 import { readCoachData } from '@/lib/coachData'
+import { refundAiUsage, reserveAiUsage } from '@/lib/aiUsage'
 import { getMove } from '@/lib/moves'
 
 const MONDAY = '2026-12-07'
@@ -62,9 +69,26 @@ const answer = {
   ],
 }
 
+const COACH_LIMIT = 5
+const DAY = '2026-12-04'
+/** Quota units the fake database has taken per user today. */
+const used = new Map<string, number>()
+
+/** Stands in for the ai_usage row: takes a unit until the daily limit is used up. */
+async function reserveInFakeDatabase(ownerId: string) {
+  const count = (used.get(ownerId) ?? 0) + 1
+  const resetsAt = Date.now() + 3_600_000
+  if (count > COACH_LIMIT) return { reserved: false as const, limit: COACH_LIMIT, resetsAt }
+  used.set(ownerId, count)
+  return { reserved: true as const, day: DAY, count, limit: COACH_LIMIT, resetsAt }
+}
+
 describe('POST /api/workouts/coach-plan', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    used.clear()
+    vi.mocked(reserveAiUsage).mockImplementation(reserveInFakeDatabase)
+    vi.mocked(refundAiUsage).mockResolvedValue(undefined)
     process.env.GEMINI_API_KEY = 'test-key'
     signInAsNewUser()
     vi.mocked(readCoachData).mockResolvedValue({
@@ -183,6 +207,29 @@ describe('POST /api/workouts/coach-plan', () => {
 
     signInAsNewUser()
     expect((await POST(request({ choices, startDate: MONDAY }))).status).toBe(200)
+  })
+
+  it('reserves a quota unit before Gemini and refunds it only when Gemini fails', async () => {
+    const user = signInAsNewUser()
+
+    expect((await POST(request({ choices, startDate: MONDAY }))).status).toBe(200)
+    expect(reserveAiUsage).toHaveBeenCalledTimes(1)
+    expect(refundAiUsage).not.toHaveBeenCalled()
+
+    generateContent.mockRejectedValueOnce(new Error('upstream down'))
+    expect((await POST(request({ choices, startDate: MONDAY }))).status).toBe(502)
+    expect(refundAiUsage).toHaveBeenCalledWith(user, 'coach', DAY)
+  })
+
+  it('answers 503 with a Thai message when the quota lookup fails, without spending Gemini', async () => {
+    vi.mocked(reserveAiUsage).mockRejectedValueOnce(new Error('relation "ai_usage" does not exist'))
+    const response = await POST(request({ choices, startDate: MONDAY }))
+    expect(response.status).toBe(503)
+    const text = await response.text()
+    expect(JSON.parse(text).error).toMatch(/[฀-๿]/)
+    for (const leak of ['ai_usage', 'relation', 'does not exist']) expect(text).not.toContain(leak)
+    expect(generateContent).not.toHaveBeenCalled()
+    expect(refundAiUsage).not.toHaveBeenCalled()
   })
 
   it('answers failures with a generic message and no internal details', async () => {
