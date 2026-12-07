@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { EXERCISES, estimateBurn, exerciseLabel } from '@/lib/fitness'
+import { EXERCISES, estimateBurn, exerciseLabel, formatPace } from '@/lib/fitness'
 import { ExerciseInput } from '@/store/useNutritionStore'
 import { EffortRating, ExerciseEntry } from '@/types'
 import { EffortChoice } from '@/components/workouts/EffortChoice'
@@ -32,6 +32,7 @@ export function ExerciseForm({ open, onOpenChange, date, editing, weightKg, fall
   // Once the user types calories, stop overwriting them with the estimate.
   const [kcalTouched, setKcalTouched] = useState(false)
   const [effort, setEffort] = useState<EffortRating | undefined>()
+  const [distance, setDistance] = useState('')
 
   useEffect(() => {
     if (!open) return
@@ -42,6 +43,7 @@ export function ExerciseForm({ open, onOpenChange, date, editing, weightKg, fall
       setKcal(String(editing.kcal))
       setKcalTouched(true)
       setEffort(editing.effort)
+      setDistance(editing.distanceKm === undefined ? '' : String(editing.distanceKm))
     } else {
       setActivity('brisk_walk')
       setCustomName('')
@@ -49,6 +51,7 @@ export function ExerciseForm({ open, onOpenChange, date, editing, weightKg, fall
       setKcal('')
       setKcalTouched(false)
       setEffort(undefined)
+      setDistance('')
     }
   }, [open, editing])
 
@@ -61,7 +64,10 @@ export function ExerciseForm({ open, onOpenChange, date, editing, weightKg, fall
   const minutesError = minutes === '' || !Number.isInteger(mins) || mins <= 0 || mins > 600 ? 'ใส่ 1 – 600 นาที' : null
   const kcalError = shownKcal === '' || !Number.isInteger(k) || k < 0 || k > 5000 ? 'ใส่ 0 – 5,000 kcal' : null
   const nameError = activity === 'other' && !customName.trim() ? 'กรุณาระบุชื่อกิจกรรม' : null
-  const invalid = !!(minutesError || kcalError || nameError)
+  const km = distance.trim() === '' ? undefined : Number(distance)
+  const distanceError = km !== undefined && (!Number.isFinite(km) || km <= 0 || km > 500) ? 'ใส่ 0.1 – 500 กม.' : null
+  const pace = activity === 'run' && !distanceError ? formatPace(mins, km) : null
+  const invalid = !!(minutesError || kcalError || nameError || distanceError)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -81,6 +87,7 @@ export function ExerciseForm({ open, onOpenChange, date, editing, weightKg, fall
               minutes: mins,
               kcal: k,
               effort,
+              distanceKm: activity === 'run' && km !== undefined ? km : undefined,
             })
           }}
         >
@@ -130,6 +137,15 @@ export function ExerciseForm({ open, onOpenChange, date, editing, weightKg, fall
               ? 'กิจกรรมอื่นต้องใส่แคลอรี่เอง เช่น ตัวเลขจากนาฬิกาออกกำลังกาย'
               : `ประมาณจากน้ำหนัก ${weight} กก.${weightKg === null ? ' (ค่าตั้งต้น กรอกข้อมูลร่างกายเพื่อให้แม่นขึ้น)' : ''} แก้ตัวเลขเองได้`}
           </p>
+
+          {activity === 'run' && (
+            <div>
+              <Label htmlFor="ex-distance" className="text-sm mb-1.5 block">ระยะทาง (กม.) ไม่ใส่ก็ได้</Label>
+              <Input id="ex-distance" type="number" inputMode="decimal" min="0" step="0.01" value={distance} onChange={(e) => setDistance(e.target.value)} />
+              {distanceError && <p className="text-xs text-red-500 mt-1">{distanceError}</p>}
+              {pace && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">pace {pace}</p>}
+            </div>
+          )}
 
           <EffortChoice value={effort} onChange={setEffort} />
 

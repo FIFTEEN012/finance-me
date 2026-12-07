@@ -6,6 +6,8 @@ import {
   estimateBurn,
   exerciseWater,
   minutesOn,
+  formatPace,
+  paceMinPerKm,
   recommend,
   weekMinutes,
   weeklyExercise,
@@ -150,5 +152,42 @@ describe('recommend', () => {
     expect(bmiLabel(24)).toBe('น้ำหนักเกิน')
     expect(bmiLabel(17)).toBe('น้ำหนักน้อย')
     expect(bmiLabel(31)).toBe('อ้วนระดับ 2')
+  })
+})
+
+describe('paceMinPerKm', () => {
+  it('is minutes per kilometre', () => {
+    expect(paceMinPerKm(55, 10)).toBe(5.5)
+    expect(paceMinPerKm(30, 5)).toBe(6)
+  })
+
+  it('has no pace for a missing, zero or negative distance or time', () => {
+    expect(paceMinPerKm(30, undefined)).toBeNull()
+    expect(paceMinPerKm(30, 0)).toBeNull()
+    expect(paceMinPerKm(30, -2)).toBeNull()
+    expect(paceMinPerKm(0, 5)).toBeNull()
+    expect(paceMinPerKm(30, Number.NaN)).toBeNull()
+  })
+})
+
+describe('formatPace', () => {
+  it('shows minutes and seconds per km', () => {
+    expect(formatPace(55, 10)).toBe('5:30 /กม.')
+    expect(formatPace(31, 5)).toBe('6:12 /กม.')
+  })
+
+  it('carries a rounded-up 60 seconds into the minute', () => {
+    expect(formatPace(29.999, 5)).toBe('6:00 /กม.')
+  })
+
+  it('is null without a usable distance', () => {
+    expect(formatPace(30, undefined)).toBeNull()
+    expect(formatPace(30, 0)).toBeNull()
+  })
+})
+
+describe('distance does not change calories', () => {
+  it('estimateBurn depends on minutes, weight and MET only', () => {
+    expect(estimateBurn('run', 30, 60)).toBe(Math.round(8.3 * 60 * 0.5))
   })
 })
