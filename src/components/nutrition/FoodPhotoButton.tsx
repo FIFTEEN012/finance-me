@@ -10,6 +10,7 @@ import { authClient } from '@/lib/auth-client'
 import { FOOD_PHOTO_TYPES, readFoodPhoto } from '@/lib/foodPhotoClient'
 import type { FoodPhotoItem } from '@/lib/foodPhoto'
 import type { FoodInput } from '@/store/useNutritionStore'
+import type { MealType } from '@/types'
 
 interface Props {
   date: string
@@ -25,10 +26,12 @@ interface Props {
   onClose?: () => void
   /** "sm": a small ghost button for a section header (no sign-in hint below it). */
   size?: 'default' | 'sm'
+  /** Meal the Photo Draft rows start in. */
+  defaultMeal?: MealType
 }
 
 /** Take or pick a food photo, let Gemini suggest items, then review them in a Photo Draft. */
-export function FoodPhotoButton({ date, onSave, footer, saveLabel, onClose, size = 'default' }: Props) {
+export function FoodPhotoButton({ date, onSave, footer, saveLabel, onClose, size = 'default', defaultMeal }: Props) {
   const { data: session, isPending } = authClient.useSession()
   const inputRef = useRef<HTMLInputElement>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -147,6 +150,7 @@ export function FoodPhotoButton({ date, onSave, footer, saveLabel, onClose, size
               key={draftKey}
               items={items}
               date={date}
+              defaultMeal={defaultMeal}
               onCancel={close}
               footer={footer}
               saveLabel={saveLabel}

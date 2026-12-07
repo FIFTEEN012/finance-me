@@ -16,6 +16,8 @@ import { useSupplyCategoryStore } from '@/store/useSupplyCategoryStore'
 import { useNutritionStore } from '@/store/useNutritionStore'
 import { useCharacterStore } from '@/store/useCharacterStore'
 import { useMarathonPlanStore } from '@/store/useMarathonPlanStore'
+import { useRememberedItemStore } from '@/store/useRememberedItemStore'
+import { useDailyPlanStore } from '@/store/useDailyPlanStore'
 import { getAppSyncEngine } from '@/lib/sync/appEngine'
 import {
   OWNER_MARKER_KEY,
@@ -49,6 +51,8 @@ const PERSISTED_STORES: ResettableStore[] = [
   useCharacterStore,
   useMarathonPlanStore,
   useRecurringStore,
+  useRememberedItemStore,
+  useDailyPlanStore,
 ] as unknown as ResettableStore[]
 
 /** Device Preferences (dashboard layout, onboarding, supplies view): they belong to the browser, not the account. */

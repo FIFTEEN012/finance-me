@@ -1,5 +1,6 @@
 import type { StoreApi } from 'zustand'
 import { useCharacterStore } from '@/store/useCharacterStore'
+import { useDailyPlanStore } from '@/store/useDailyPlanStore'
 import { useMarathonPlanStore } from '@/store/useMarathonPlanStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { useSupplyCategoryStore } from '@/store/useSupplyCategoryStore'
@@ -66,3 +67,7 @@ export const supplyCategoriesKind = fieldsKind('supply-categories', useSupplyCat
 
 /** The user's one Marathon Plan. */
 export const marathonPlanKind = fieldsKind('marathon-plan', useMarathonPlanStore, ['plan'])
+
+/** What the user avoids and prefers in the Daily Plan, and the week picked for them. */
+export const dailyPlanSettingsKind = fieldsKind('daily-plan-settings', useDailyPlanStore, ['settings'])
+export const weekMenuKind = fieldsKind('week-menu', useDailyPlanStore, ['menu'])

@@ -1,5 +1,6 @@
 import { useSupplyStore } from '@/store/useSupplyStore'
 import { useRememberedItemStore } from '@/store/useRememberedItemStore'
+import { useDailyPlanStore } from '@/store/useDailyPlanStore'
 import { useCategoryStore } from '@/store/useCategoryStore'
 import { useBudgetStore } from '@/store/useBudgetStore'
 import { useGoalStore } from '@/store/useGoalStore'
@@ -13,9 +14,11 @@ import { useRecurringStore } from '@/store/useRecurringStore'
 import { useBillSplitStore } from '@/store/useBillSplitStore'
 import {
   characterKind,
+  dailyPlanSettingsKind,
   marathonPlanKind,
   settingsKind,
   supplyCategoriesKind,
+  weekMenuKind,
   weeklyPlanKind,
   workoutPlanKind,
 } from './settingsKinds'
@@ -58,4 +61,7 @@ export const APP_SYNC_KINDS: SyncKindAdapter[] = [
   supplyCategoriesKind,
   marathonPlanKind,
   arrayKind({ kind: 'remembered-item', store: useRememberedItemStore, field: 'items' }),
+  arrayKind({ kind: 'dish', store: useDailyPlanStore, field: 'dishes' }),
+  dailyPlanSettingsKind,
+  weekMenuKind,
 ]

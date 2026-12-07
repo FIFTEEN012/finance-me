@@ -127,6 +127,16 @@ The rows proposed from a photo of things bought, which the user checks before an
 **Remembered Item** (ของที่จำไว้):
 The last confirmed unit price, Category and Supply tracking for one product name, used to fill the next Purchase Draft.
 
+## Daily plan
+
+**Dish** (เมนู):
+One food in the app's library or added by the user, with its energy and macros. Library numbers are estimates computed from a recipe.
+_Avoid_: Menu item
+
+**Daily Plan** (แผนประจำวัน):
+The Dish for each meal of one day, and that day's exercise. A meal counts as eaten when it has a Food Entry.
+_Avoid_: Meal plan, diet
+
 ## Accounts and devices
 
 **User Data** (ข้อมูลของผู้ใช้):

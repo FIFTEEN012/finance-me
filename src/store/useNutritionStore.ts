@@ -5,7 +5,7 @@ import { persist } from 'zustand/middleware'
 import { ExerciseEntry, FoodEntry, HealthProfile, WaterEntry } from '@/types'
 import { DEFAULT_CALORIE_GOAL, DEFAULT_WATER_GOAL } from '@/lib/nutrition'
 
-export type FoodInput = Pick<FoodEntry, 'date' | 'meal' | 'name' | 'kcal' | 'proteinG' | 'carbsG' | 'fatG'>
+export type FoodInput = Pick<FoodEntry, 'date' | 'meal' | 'name' | 'kcal' | 'proteinG' | 'carbsG' | 'fatG' | 'dishId'>
 export type ExerciseInput = Pick<ExerciseEntry, 'date' | 'activity' | 'name' | 'minutes' | 'kcal' | 'moves' | 'planFormat' | 'effort' | 'distanceKm'>
 export type ProfileInput = Omit<HealthProfile, 'updatedAt'>
 

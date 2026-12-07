@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import {
+import { CalendarCheck,
   LayoutDashboard,
   ArrowLeftRight,
   BarChart3,
@@ -41,6 +41,7 @@ const PRIMARY_RIGHT = [
 
 // All sub-features accessible via "More" (เพิ่มเติม) sheet
 const SECONDARY = [
+  { href: '/today', label: 'แผนประจำวัน', icon: CalendarCheck, desc: 'เมนูและการออกกำลังของวันนี้' },
   { href: '/recurring', label: 'รายการประจำ', icon: Repeat, desc: 'บันทึกรายจ่าย-รายรับประจำอัตโนมัติ' },
   { href: '/supplies', label: 'ของใช้', icon: Package, desc: 'นับวันใช้ของจนหมด' },
   { href: '/nutrition', label: 'แคลอรี่ น้ำ & ออกกำลัง', icon: Apple, desc: 'อาหาร น้ำ ออกกำลัง และคำแนะนำ' },

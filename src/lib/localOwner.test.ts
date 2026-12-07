@@ -203,6 +203,36 @@ describe('localOwner - ensureLocalDataBelongsTo', () => {
     expect(data.get('finance-marathon-plan') ?? '').not.toContain('2027-02-28')
   })
 
+  it("empties the previous owner's Remembered Items", async () => {
+    data.set('finance-owner-id', 'user-a')
+    const { ensureLocalDataBelongsTo } = await load()
+    const { useRememberedItemStore } = await import('@/store/useRememberedItemStore')
+    useRememberedItemStore.setState({ items: [{ id: 'soap-a' } as never] })
+
+    expect(ensureLocalDataBelongsTo('user-b')).toBe(true)
+
+    expect(useRememberedItemStore.getState().items).toEqual([])
+    expect(data.get('finance-remembered-items') ?? '').not.toContain('soap-a')
+  })
+
+  it("empties the previous owner's dishes, plan settings and week menu", async () => {
+    data.set('finance-owner-id', 'user-a')
+    const { ensureLocalDataBelongsTo } = await load()
+    const { useDailyPlanStore } = await import('@/store/useDailyPlanStore')
+    useDailyPlanStore.setState({
+      dishes: [{ id: 'dish-of-a' } as never],
+      settings: { avoid: ['nut'], preference: { breakfast: 'home', lunch: 'any', dinner: 'any' } },
+      menu: { startDate: '2026-12-07', source: 'rules', createdAt: '', days: [] },
+    })
+
+    expect(ensureLocalDataBelongsTo('user-b')).toBe(true)
+
+    expect(useDailyPlanStore.getState().dishes).toEqual([])
+    expect(useDailyPlanStore.getState().settings.avoid).toEqual([])
+    expect(useDailyPlanStore.getState().menu).toBeNull()
+    expect(data.get('finance-daily-plan') ?? '').not.toContain('dish-of-a')
+  })
+
   it('does not throw when localStorage throws', async () => {
     const throwing = () => {
       throw new Error('SecurityError')

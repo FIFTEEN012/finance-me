@@ -110,7 +110,7 @@ export function bmr(p: Pick<HealthProfile, 'sex' | 'age' | 'heightCm' | 'weightK
   return Math.round(base + (p.sex === 'male' ? 5 : -161))
 }
 
-const MIN_INTAKE: Record<Sex, number> = { male: 1500, female: 1200 }
+export const MIN_INTAKE: Record<Sex, number> = { male: 1500, female: 1200 }
 const GOAL_ADJUST: Record<BodyGoal, number> = { lose: -500, maintain: 0, gain: 300 }
 const WEEKLY_MINUTES: Record<BodyGoal, number> = { lose: 250, maintain: 150, gain: 150 }
 
