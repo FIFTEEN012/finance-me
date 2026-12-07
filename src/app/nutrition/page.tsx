@@ -38,7 +38,7 @@ import { todayKey } from '@/lib/recurring'
 import { addDays } from '@/lib/dates'
 import { MEALS, averageOfLogged, expenseBadgeLabel, foodForExpense, formatMl, kcalByMeal, kcalOn, macrosOn, progress, waterBottle, waterOn } from '@/lib/nutrition'
 import { FillGauge } from '@/components/shared/FillGauge'
-import { FALLBACK_WEIGHT_KG, burnedOn, exerciseWater, minutesOn, recommend, weeklyExercise } from '@/lib/fitness'
+import { FALLBACK_WEIGHT_KG, burnedOn, exerciseWater, formatPace, minutesOn, recommend, weeklyExercise } from '@/lib/fitness'
 import { ExerciseEntry, FoodEntry } from '@/types'
 import { cn } from '@/lib/utils'
 
@@ -410,6 +410,9 @@ export default function NutritionPage() {
                 <div className="flex items-center gap-2">
                 <p className="flex-1 min-w-0 text-sm text-slate-800 dark:text-slate-100 break-words">
                   {e.name} <span className="text-slate-500 dark:text-slate-400">· {e.minutes} นาที</span>
+                  {e.distanceKm !== undefined && (
+                    <span className="text-slate-500 dark:text-slate-400"> · {e.distanceKm} กม.{formatPace(e.minutes, e.distanceKm) ? ` · ${formatPace(e.minutes, e.distanceKm)}` : ''}</span>
+                  )}
                   {e.effort && (
                     <span className="ml-1.5 inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
                       ความหนัก: {effortLabel(e.effort)}

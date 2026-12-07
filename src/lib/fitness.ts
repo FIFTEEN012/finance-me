@@ -47,6 +47,21 @@ export function estimateBurn(activity: string, minutes: number, weightKg: number
   return Math.round(met * weightKg * (minutes / 60))
 }
 
+/** Pace in minutes per km; null when there is no usable distance or time. */
+export function paceMinPerKm(minutes: number, distanceKm: number | undefined): number | null {
+  if (distanceKm === undefined || !Number.isFinite(distanceKm) || distanceKm <= 0) return null
+  if (!Number.isFinite(minutes) || minutes <= 0) return null
+  return minutes / distanceKm
+}
+
+/** Pace as "5:30 /กม."; null when there is no usable distance or time. */
+export function formatPace(minutes: number, distanceKm: number | undefined): string | null {
+  const pace = paceMinPerKm(minutes, distanceKm)
+  if (pace === null) return null
+  const total = Math.round(pace * 60)
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')} /กม.`
+}
+
 export function burnedOn(entries: ExerciseEntry[], date: string): number {
   return entries.reduce((sum, e) => (e.date === date ? sum + e.kcal : sum), 0)
 }

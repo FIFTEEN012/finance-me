@@ -82,6 +82,21 @@ describe('Effort Rating on a quick-logged Workout Session', () => {
   })
 })
 
+describe('distance on a quick-logged run', () => {
+  it('stores kilometres, changes them and clears them, leaving kcal as typed', () => {
+    const run = { date: '2026-11-25', activity: 'run', name: 'วิ่ง', minutes: 55, kcal: 400 }
+    useNutritionStore.getState().addExercise({ ...run, distanceKm: 10 })
+    const [session] = useNutritionStore.getState().exercise
+    expect(session.distanceKm).toBe(10)
+
+    useNutritionStore.getState().updateExercise(session.id, { ...run, distanceKm: 12 })
+    expect(useNutritionStore.getState().exercise[0]).toMatchObject({ distanceKm: 12, kcal: 400, minutes: 55 })
+
+    useNutritionStore.getState().updateExercise(session.id, { ...run, distanceKm: undefined })
+    expect(useNutritionStore.getState().exercise[0].distanceKm).toBeUndefined()
+  })
+})
+
 describe('water undo', () => {
   it('undoing a sip removes only that sip', () => {
     const store = useNutritionStore.getState()

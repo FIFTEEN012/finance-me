@@ -154,6 +154,8 @@ export interface ExerciseEntry {
   planFormat?: PlanFormat
   /** How hard the session felt; optional, absent when skipped or on an older session. */
   effort?: EffortRating
+  /** Distance in kilometres, for a run; absent on a quick log or an older session. Never feeds kcal (ADR-0002). */
+  distanceKm?: number
 }
 
 /** Effort Rating (ความหนัก): how hard a finished Workout Session felt. */

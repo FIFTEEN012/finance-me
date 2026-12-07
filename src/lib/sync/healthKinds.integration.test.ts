@@ -197,6 +197,33 @@ describe.skipIf(!integrationDbUrl())("Health records sync across devices", () =>
     }
   });
 
+  it("gives every device a run's distance, and leaves sessions without one unchanged", async () => {
+    const app = createAppDevice(network, ALICE, APP_SYNC_KINDS);
+    const other = createDevice(network, ALICE, { kind: "workout-session" });
+    try {
+      const run = { date: "2026-11-26", activity: "run", name: "วิ่ง", minutes: 55, kcal: 400, distanceKm: 10 };
+      const older = { date: "2026-11-25", activity: "run", name: "วิ่ง", minutes: 20, kcal: 180 };
+      useNutritionStore.getState().addExercise(run);
+      useNutritionStore.getState().addExercise(older);
+      const [runId, olderId] = useNutritionStore.getState().exercise.map((e) => e.id);
+      await app.engine.sync();
+      await other.engine.sync();
+      const received = other.items() as Record<string, unknown>[];
+      expect(received.find((e) => e.id === runId)).toMatchObject({ ...run, id: runId });
+      expect(received.find((e) => e.id === olderId)).not.toHaveProperty("distanceKm");
+
+      other.tick(1_000);
+      other.edit(runId, { distanceKm: 10.5 });
+      await other.engine.sync();
+      await app.engine.sync();
+      const sessions = useNutritionStore.getState().exercise;
+      expect(sessions.find((e) => e.id === runId)?.distanceKm).toBe(10.5);
+      expect(sessions.find((e) => e.id === olderId)).not.toHaveProperty("distanceKm");
+    } finally {
+      app.unregister();
+    }
+  });
+
   describe("the health profile (one per user)", () => {
     const profile = {
       sex: "female" as const,
