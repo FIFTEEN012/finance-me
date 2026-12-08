@@ -87,3 +87,21 @@ describe('deletePlan', () => {
     expect(create(tenK)).toBe(true)
   })
 })
+
+describe('recent result', () => {
+  const result = { distanceKm: 5, seconds: 1800 } as const
+
+  it('is kept in the plan, and through a new one', () => {
+    create(half)
+    useMarathonPlanStore.getState().setRecentResult(result)
+    expect(plan()?.recentResult).toEqual(result)
+
+    create(tenK, { replace: true })
+    expect(plan()?.recentResult).toEqual(result)
+  })
+
+  it('does nothing without a plan', () => {
+    useMarathonPlanStore.getState().setRecentResult(result)
+    expect(plan()).toBeNull()
+  })
+})

@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Choice } from '@/components/workouts/Choice'
+import { PaceCard } from '@/components/workouts/PaceCard'
+import { RunGuide } from '@/components/workouts/RunGuide'
 import { WeekdayPicker } from '@/components/workouts/WeekdayPicker'
 import { PRIMARY_FILL, PRIMARY_SOFT, tactileShadow } from '@/components/workouts/questTones'
 import { addDays, daysBetween } from '@/lib/dates'
@@ -21,8 +23,9 @@ import {
   type ProgressSummary,
   type ScheduleWeekProgress,
 } from '@/lib/marathonProgress'
-import { buildMarathonSchedule, type RaceDistance, type ScheduleEntryKind } from '@/lib/marathonSchedule'
+import { buildMarathonSchedule, type RaceDistance } from '@/lib/marathonSchedule'
 import { todayKey } from '@/lib/recurring'
+import { formatPaceRange, paceZones, RUN_KIND, sessionSteps, type RecentResult, type RunLevel } from '@/lib/runPace'
 import { saveHealthWorkout } from '@/lib/saveHealthRecord'
 import { cn } from '@/lib/utils'
 import { useMarathonPlanStore, type MarathonPlan, type MarathonPlanInput } from '@/store/useMarathonPlanStore'
@@ -39,7 +42,6 @@ const LEVELS: { value: MarathonPlan['level']; label: string }[] = [
   { value: 'beginner', label: 'มือใหม่' },
   { value: 'intermediate', label: 'ระดับกลาง' },
 ]
-const KIND_LABEL: Record<ScheduleEntryKind, string> = { easy: 'วิ่งเบา', long: 'วิ่งยาว', fast: 'วิ่งเร็ว', race: 'วันแข่ง' }
 const MIN_RUN_DAYS = 3
 const MAX_RUN_DAYS = 5
 
@@ -195,8 +197,12 @@ function Weeks({
   weeks,
   runs,
   today,
+  level,
+  result,
   onLog,
 }: {
+  level: RunLevel
+  result?: RecentResult
   weeks: ScheduleWeekProgress[]
   runs: ExerciseEntry[]
   today: string
@@ -239,6 +245,9 @@ function Weeks({
               <ul className="divide-y divide-slate-100 border-t-2 border-slate-100 dark:divide-slate-800 dark:border-slate-800">
                 {week.entries.map((entry) => {
                   const logged = runs.filter((r) => r.date === entry.date)
+                  // The pace to compare with is the main part's, not the warm up's.
+                  const main = sessionSteps(entry, level).find((s) => s.part === 'main')
+                  const target = result && main ? formatPaceRange(paceZones(result)[main.zone]) : null
                   return (
                     <li key={entry.date} className={cn('flex items-center gap-2 p-3', entry.date === today && PRIMARY_SOFT)}>
                       <div className="min-w-0 flex-1">
@@ -247,14 +256,26 @@ function Weeks({
                           {entry.date === today ? ' · วันนี้' : ''}
                         </p>
                         <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                          {KIND_LABEL[entry.kind]} {km(entry.distanceKm)}
+                          {RUN_KIND[entry.kind].name} {km(entry.distanceKm)}
+                          <span className="ml-1 text-xs font-normal text-slate-500 dark:text-slate-400">{RUN_KIND[entry.kind].thai}</span>
                         </p>
+                        {main && (
+                          <details open={entry.date === today && entry.status !== 'done'}>
+                            <summary className="cursor-pointer text-xs font-bold text-sky-700 dark:text-sky-400">
+                              วิธีซ้อม{target ? ` · pace ${target}` : ''}
+                            </summary>
+                            <div className="pt-1">
+                              <RunGuide run={entry} level={level} result={result} />
+                            </div>
+                          </details>
+                        )}
                         {logged.map((r) => {
                           const pace = formatPace(r.minutes, r.distanceKm)
                           return (
                             <p key={r.id} className="text-xs text-slate-600 dark:text-slate-300">
                               วิ่งจริง {r.distanceKm !== undefined ? `${km(r.distanceKm)} · ` : ''}
                               {r.minutes} นาที{pace ? ` · pace ${pace}` : ''}
+                              {pace && target ? ` (เป้าช่วงหลัก ${target})` : ''}
                             </p>
                           )
                         })}
@@ -322,6 +343,8 @@ export function MarathonPlanSection() {
     toast.success('สร้างแผนซ้อมวิ่งแล้ว')
   }
 
+  const setRecentResult = useMarathonPlanStore((s) => s.setRecentResult)
+
   const logRun = (input: ExerciseInput) => {
     setLogDate(null)
     const result = saveHealthWorkout(input)
@@ -379,7 +402,20 @@ export function MarathonPlanSection() {
             summary={summarizeProgress(plan, exercise, today)}
             onShorterGoal={(distance) => setFormStart({ ...plan, distance: distance ?? plan.distance })}
           />
-          <Weeks weeks={withDayStatus(plan.schedule.weeks, exercise, today)} runs={runs} today={today} onLog={setLogDate} />
+          <PaceCard result={plan.recentResult} raceDistance={plan.distance} runs={runs} today={today} onSave={setRecentResult} />
+          {!plan.schedule.version && daysLeft > 0 && (
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              แผนนี้สร้างก่อนมีวัน Tempo และ Interval กด “จัดแผนใหม่” ถ้าต้องการ (ตารางจะเริ่มนับใหม่จากวันนี้)
+            </p>
+          )}
+          <Weeks
+            weeks={withDayStatus(plan.schedule.weeks, exercise, today)}
+            runs={runs}
+            today={today}
+            level={plan.level}
+            result={plan.recentResult}
+            onLog={setLogDate}
+          />
         </>
       )}
 

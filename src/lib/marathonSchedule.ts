@@ -26,7 +26,11 @@ export const SCHEDULE_RULES = {
   minWeeks: { '10k': 6, half: 10, full: 16 },
   /** The long run never grows faster than this per build week, even when time is short. */
   maxGrowthKmPerWeek: 2.5,
-  /** Easy and fast runs, as a share of the week's long run, with limits. */
+  /** Beginners get no tempo or interval days before this week. */
+  beginnerQualityFromWeek: 4,
+  /** Shortest tempo or interval day, warm up and cool down included. */
+  qualityMinKm: { beginner: 4, intermediate: 5 },
+  /** Easy, tempo and interval runs, as a share of the week's long run, with limits. */
   easyShare: 0.4,
   easyMinKm: 3,
   easyMaxKm: 13,
@@ -54,7 +58,7 @@ export interface ScheduleInput {
   recentRuns?: { date: string; distanceKm: number }[]
 }
 
-export type ScheduleEntryKind = 'easy' | 'long' | 'fast' | 'race'
+export type ScheduleEntryKind = 'easy' | 'long' | 'tempo' | 'interval' | 'fast' | 'race'
 
 export interface ScheduleEntry {
   date: string
@@ -75,6 +79,8 @@ export interface Shortage {
 
 export interface MarathonSchedule {
   weeks: ScheduleWeek[]
+  /** 2 once the plan has tempo and interval days; absent on older plans. */
+  version?: 2
   /** Set when there is less time than the distance needs; the plan is still built. */
   shortage: Shortage | null
 }
@@ -161,6 +167,8 @@ export function buildMarathonSchedule(input: ScheduleInput): MarathonSchedule {
   const buildWeeks = Math.max(0, weekCount - taperShares.length)
 
   const weeks: ScheduleWeek[] = []
+  /** Tempo and interval days so far, so that they take turns. */
+  let qualityDays = 0
   for (let w = 0; w < weekCount; w++) {
     const monday = addDays(firstMonday, w * 7)
     const weeksToRace = weekCount - 1 - w // 0 = the race week
@@ -176,16 +184,20 @@ export function buildMarathonSchedule(input: ScheduleInput): MarathonSchedule {
       .filter((date) => date >= today && date < raceDay)
     const entries: ScheduleEntry[] = dates.map((date, i) => {
       const isLong = i === dates.length - 1 && !isRaceWeek
-      const isFast = i === 0 && !isLong && input.level === 'intermediate' && taperShare === undefined
-      return {
-        date,
-        kind: isLong ? 'long' : isFast ? 'fast' : 'easy',
-        distanceKm: isLong ? longRunKm : easyRunKm(longRunKm),
+      const isQuality =
+        i === 0 &&
+        !isLong &&
+        taperShare === undefined &&
+        (input.level === 'intermediate' || w + 1 >= SCHEDULE_RULES.beginnerQualityFromWeek)
+      if (isQuality) {
+        const kind = qualityDays++ % 2 === 0 ? 'tempo' : 'interval'
+        return { date, kind, distanceKm: Math.max(SCHEDULE_RULES.qualityMinKm[input.level], easyRunKm(longRunKm)) }
       }
+      return { date, kind: isLong ? 'long' : 'easy', distanceKm: isLong ? longRunKm : easyRunKm(longRunKm) }
     })
     if (isRaceWeek) entries.push({ date: raceDay, kind: 'race', distanceKm: RACE_KM[input.distance] })
     weeks.push({ entries })
   }
   const weeksAvailable = Math.max(0, Math.floor(daysBetween(today, raceDay) / 7))
-  return { weeks, shortage: findShortage(input.distance, weeksAvailable) }
+  return { weeks, version: 2, shortage: findShortage(input.distance, weeksAvailable) }
 }

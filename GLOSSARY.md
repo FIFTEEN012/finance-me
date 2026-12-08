@@ -79,7 +79,10 @@ The Workout Plans for the days of the week the user chose to train, one per trai
 _Avoid_: Program, schedule
 
 **Marathon Plan** (แผนซ้อมวิ่ง):
-The running days leading up to **Race Day**, built by fixed rules from the distance (10K, half or full), the user's level and the weekdays they run. A user has at most one at a time, separate from the Weekly Plan. A day of it is done when a running Workout Session is recorded that day and missed once it passes without one; the plan is not rearranged.
+The running days leading up to **Recent Result** (เวลาล่าสุด):
+The 5K or 10K time the user enters; every training pace and the expected finish time come from it.
+
+**Race Day**, built by fixed rules from the distance (10K, half or full), the user's level and the weekdays they run. A user has at most one at a time, separate from the Weekly Plan. A day of it is done when a running Workout Session is recorded that day and missed once it passes without one; the plan is not rearranged.
 _Avoid_: Running program, training schedule
 
 **Race Day** (วันแข่ง):
