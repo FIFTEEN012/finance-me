@@ -1,7 +1,7 @@
 'use client'
 
 import { create } from 'zustand'
-import type { HealthFormId } from '@/lib/quickEntry'
+import type { HealthFormId, QuickEntryType } from '@/lib/quickEntry'
 import type { QuickEntrySaved } from '@/lib/saveQuickEntry'
 import type { SupplyExpenseOffer } from '@/lib/supplyExpense'
 
@@ -21,6 +21,12 @@ export interface SupplyExpenseTarget {
   confirm: (added?: string) => void
 }
 
+/** The photo chosen with "ถ่ายสลิป/ใบเสร็จ", and the tab it was chosen from. */
+export interface SlipTarget {
+  file: File
+  type: QuickEntryType
+}
+
 interface QuickEntryStore {
   /** The Quick Entry wheel is open. */
   open: boolean
@@ -37,6 +43,9 @@ interface QuickEntryStore {
   /** The photo chosen with "ถ่ายของที่ซื้อ", while its Purchase Draft is open. */
   purchaseFile: File | null
   setPurchaseFile: (file: File | null) => void
+  /** Set while the Slip Draft is open. */
+  slip: SlipTarget | null
+  setSlip: (slip: SlipTarget | null) => void
 }
 
 export const useQuickEntryStore = create<QuickEntryStore>()((set) => ({
@@ -50,4 +59,6 @@ export const useQuickEntryStore = create<QuickEntryStore>()((set) => ({
   setHealthForm: (healthForm) => set({ healthForm }),
   purchaseFile: null,
   setPurchaseFile: (purchaseFile) => set({ purchaseFile }),
+  slip: null,
+  setSlip: (slip) => set({ slip }),
 }))
