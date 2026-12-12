@@ -91,27 +91,48 @@ describe('Marathon schedule taper', () => {
   })
 })
 
-describe('Marathon schedule fast runs', () => {
+describe('Marathon schedule tempo and interval days', () => {
   const far = { ...base, raceDay: '2027-07-04' }
-  const fastDatesIn = (input: ScheduleInput) =>
-    buildMarathonSchedule(input).weeks.map((w) => w.entries.filter((e) => e.kind === 'fast').length)
+  const isQuality = (e: { kind: string }) => e.kind === 'tempo' || e.kind === 'interval'
+  const countsIn = (input: ScheduleInput) =>
+    buildMarathonSchedule(input).weeks.map((w) => w.entries.filter(isQuality).length)
+  const kindsIn = (input: ScheduleInput) => entriesOf(input).filter(isQuality).map((e) => e.kind)
 
-  it('puts one fast run in each build week for an intermediate runner, none in taper weeks', () => {
-    const counts = fastDatesIn(far)
-    expect(counts.slice(0, -2).every((n, i) => n === 1 || i === 0)).toBe(true)
+  it('puts one in each build week for an intermediate runner, none in taper weeks', () => {
+    const counts = countsIn(far)
+    expect(counts.slice(0, -2).every((n) => n === 1)).toBe(true)
     expect(counts.slice(-2)).toEqual([0, 0])
   })
 
-  it('never gives a beginner a fast run', () => {
-    expect(fastDatesIn({ ...far, level: 'beginner' }).every((n) => n === 0)).toBe(true)
+  it('takes turns, tempo first', () => {
+    expect(kindsIn(far).slice(0, 4)).toEqual(['tempo', 'interval', 'tempo', 'interval'])
   })
 
-  it('keeps the fast run apart from the long run', () => {
-    for (const w of buildMarathonSchedule({ ...far, runWeekdays: [2, 4, 6] }).weeks.slice(1, -2)) {
-      const fast = w.entries.find((e) => e.kind === 'fast')!
-      const long = w.entries.find((e) => e.kind === 'long')!
-      expect(fast.date < long.date).toBe(true)
+  it('stays at one a week with five run days', () => {
+    expect(Math.max(...countsIn({ ...far, runWeekdays: [1, 2, 3, 5, 0] }))).toBe(1)
+  })
+
+  it('starts a beginner in the fourth week, with tempo', () => {
+    const beginner: ScheduleInput = { ...far, level: 'beginner' }
+    expect(countsIn(beginner).slice(0, 5)).toEqual([0, 0, 0, 1, 1])
+    expect(kindsIn(beginner)[0]).toBe('tempo')
+  })
+
+  it('is long enough to warm up in: 4 km for a beginner, 5 km above that', () => {
+    const shortest = (input: ScheduleInput) => Math.min(...entriesOf(input).filter(isQuality).map((e) => e.distanceKm))
+    expect(shortest({ ...far, distance: '10k', level: 'beginner' })).toBeGreaterThanOrEqual(4)
+    expect(shortest({ ...far, distance: '10k' })).toBeGreaterThanOrEqual(5)
+  })
+
+  it('comes before the long run', () => {
+    for (const w of buildMarathonSchedule(far).weeks.slice(0, -2)) {
+      const quality = w.entries.find(isQuality)!
+      expect(quality.date < w.entries.find((e) => e.kind === 'long')!.date).toBe(true)
     }
+  })
+
+  it('marks the plan as having them, so an older plan can be told apart', () => {
+    expect(buildMarathonSchedule(far).version).toBe(2)
   })
 })
 
