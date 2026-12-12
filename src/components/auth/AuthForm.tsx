@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { authClient } from '@/lib/auth-client'
 import { ensureLocalDataBelongsTo } from '@/lib/localOwner'
+import { SIGNUP_ENABLED } from '@/lib/signupConfig'
 import { getAppSyncEngine } from '@/lib/sync/appEngine'
 import { useAuthStore, type AuthUser } from '@/store/useAuthStore'
 
@@ -139,12 +140,18 @@ export function AuthForm({ onSignedIn }: Props) {
         {loading ? 'กำลังดำเนินการ...' : mode === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก'}
       </Button>
 
-      <p className="text-center text-xs text-[var(--quest-outline)]">
-        {mode === 'login' ? 'ยังไม่มีบัญชี?' : 'มีบัญชีอยู่แล้ว?'}{' '}
-        <button type="button" onClick={toggle} className="font-bold text-[var(--quest-primary)] hover:underline dark:text-[var(--quest-primary-container)]">
-          {mode === 'login' ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ'}
-        </button>
-      </p>
+      {SIGNUP_ENABLED ? (
+        <p className="text-center text-xs text-[var(--quest-outline)]">
+          {mode === 'login' ? 'ยังไม่มีบัญชี?' : 'มีบัญชีอยู่แล้ว?'}{' '}
+          <button type="button" onClick={toggle} className="font-bold text-[var(--quest-primary)] hover:underline dark:text-[var(--quest-primary-container)]">
+            {mode === 'login' ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ'}
+          </button>
+        </p>
+      ) : (
+        <p className="text-center text-xs text-[var(--quest-outline)]">
+          ขณะนี้ปิดรับสมัครสมาชิกใหม่ชั่วคราว
+        </p>
+      )}
     </form>
   )
 }
