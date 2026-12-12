@@ -127,6 +127,9 @@ _Avoid_: Supply purchase, receipt
 **Purchase Draft** (ร่างรายการซื้อ):
 The rows proposed from a photo of things bought, which the user checks before anything is saved.
 
+**Slip Draft** (ร่างรายการจากสลิป):
+The one expense or income proposed from a photo of a transfer slip or receipt, which the user checks before it is saved.
+
 **Remembered Item** (ของที่จำไว้):
 The last confirmed unit price, Category and Supply tracking for one product name, used to fill the next Purchase Draft.
 
