@@ -139,6 +139,9 @@ The last confirmed unit price, Category and Supply tracking for one product name
 One food in the app's library or added by the user, with its energy and macros. Library numbers are estimates computed from a recipe.
 _Avoid_: Menu item
 
+**Fridge Dish** (เมนูจากของที่มี):
+A dish AI proposes from ingredients the user typed. It is not a Dish in the library and is not kept; recording it makes a Food Entry.
+
 **Daily Plan** (แผนประจำวัน):
 The Dish for each meal of one day, and that day's exercise. A meal counts as eaten when it has a Food Entry.
 _Avoid_: Meal plan, diet
