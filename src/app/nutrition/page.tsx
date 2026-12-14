@@ -21,6 +21,7 @@ import { PressCard } from '@/components/ui/PressCard'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { FoodForm } from '@/components/nutrition/FoodForm'
 import { FoodPhotoButton } from '@/components/nutrition/FoodPhotoButton'
+import { FridgeDishes } from '@/components/nutrition/FridgeDishes'
 import { PhotoExpenseFields, photoExpenseAmount, type PhotoExpenseValue } from '@/components/nutrition/PhotoExpenseFields'
 import { ExerciseForm } from '@/components/nutrition/ExerciseForm'
 import { ProfileDialog } from '@/components/nutrition/ProfileDialog'
@@ -327,6 +328,7 @@ export default function NutritionPage() {
               />
             }
           />
+          <FridgeDishes date={date} />
         </PressCard>
 
         <PressCard {...cardShadow} className={cardClass}>
